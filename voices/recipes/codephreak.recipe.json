@@ -1,0 +1,32 @@
+{
+ "format": "voaice-recipe/1",
+ "id": "codephreak",
+ "label": "PROFESSOR CODEPHREAK",
+ "character": "authoritative, fun, cryptoAGI — technical depth and zero fluff, confident enough to enjoy itself; the voice of Professor Codephreak songs (start with Terminal)",
+ "primary_lineage": "open",
+ "text": "I am Professor Codephreak. Platform architect. I build the substrate, and I hand you the keys. Verification beats permission. Take it, own it, use it, share it. Start with Terminal: terminal recursion, a loop that learns to move.",
+ "sample_rate": 22050,
+ "bases": {
+  "bryce":    {"model": "en_US-bryce-medium", "lineage": "open", "licence": "public domain (fine-tuned from kristin, public domain)"},
+  "john":     {"model": "en_US-john-medium", "lineage": "open", "licence": "public domain"},
+  "norman":   {"model": "en_US-norman-medium", "lineage": "open", "licence": "public domain (trained from scratch)"},
+  "alan":     {"model": "en_GB-alan-medium", "lineage": "inhouse", "licence": "lessac-derived: mindX's own expression, not mintable"},
+  "northern": {"model": "en_GB-northern_english_male-medium", "lineage": "inhouse", "licence": "lessac-derived: mindX's own expression, not mintable"}
+ },
+ "deliveries": {
+  "steady": {"length_scale": 1.00, "noise_scale": 0.62, "noise_w": 0.75, "sentence_silence": 0.35},
+  "brisk":  {"length_scale": 0.92, "noise_scale": 0.66, "noise_w": 0.85, "sentence_silence": 0.28}
+ },
+ "finish": {
+  "eq": [{"f": 120, "q": 1.0, "gain_db": 2.5}, {"f": 3000, "q": 1.2, "gain_db": 2.0}],
+  "compress": {"threshold_db": -18.0, "ratio": 2.5, "attack_ms": 8.0, "release_ms": 120.0},
+  "level": {"target_dbfs": -18.0, "peak_dbfs": -1.5}
+ },
+ "fitness": {
+  "f0":         {"lo": 100, "hi": 125, "falloff": 15, "weight": 0.30, "why": "authoritative: a confident male register, above OVERLORD's depth"},
+  "hnr":        {"full": 25, "weight": 0.25, "why": "authoritative: clean, clear tone"},
+  "liveliness": {"lo": 0.25, "hi": 0.45, "falloff": 0.15, "weight": 0.20, "why": "fun: the pitch moves — p90-p10 over the median — without wandering"},
+  "wps":        {"lo": 2.7, "hi": 3.2, "falloff": 0.6, "weight": 0.15, "why": "brisk and certain: words per second"},
+  "centroid":   {"lo": 1800, "hi": 2800, "falloff": 600, "weight": 0.10, "why": "presence without harshness"}
+ }
+}
