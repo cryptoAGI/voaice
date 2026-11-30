@@ -10,16 +10,21 @@ uint256.
 ```
 voices/neural.voaice     NEURAL  — piper en_GB-alan-medium, measured
 voices/jaimla.voaice     JAIMLA  — piper en_GB-jenny_dioco-medium, measured
-voices/vclone.voaice     vCLONE  — the template, measured into by you
+voices/vclone.voaice     vCLONE  — the template: capture → measure → clone (tools/clone.py, web/capture.html), verified against the capture
 voices/overlord.voaice   OVERLORD — layered: the whole cast in one delivery (14 layers), measured, recipe inside
 voices/leaderofearth.voaice  LEADER — layered: one voice, shaped (reference ×0.92 speed ×0.88 pitch + broadcast EQ), measured
 voices/leader_tone.voaice    LEADER's second face — earth as tone, Jaimla an octave up in echo, measured
 voices/savante.voaice       SAVANTE (said sav-ont) — layered: the evolved open voice, piper en_US-kristin-medium from PYTHAI/voaice, measured, recipe + reference inside
+voices/codephreak.voaice    PROFESSOR CODEPHREAK — built by tools/build_voice.py from voices/recipes/codephreak.recipe.json: the measured winner over open bases (bryce · john · norman); codephreak_inhouse.voaice is the in-house winner
 voices/espeak-ng/*.espeak.voaice  the espeak-ng lineage of neural · jaimla · overlord · ovie · participant (2026-09-02), measured
 archive/espeak-ng-store-2026-09-02/  every espeak-era recording of /map, /periphery and /404, whole, with the renderer of record
 archive/first-piper-overlord-2026-09-03/  the two-voice OVERLORD, the stage between espeak and the cast
 tools/vprint.py          the voiceprint, server-side
 tools/voaice.py          measure a wav into a .voaice; show; compare
+tools/clone.py           finish vCLONE: upload a capture, the clone speaks, measured against the capture beside a preset → synthesis + verdict
+tools/build_voice.py     recipe → render → finish → measure → score → .voaice (numpy; scipy makes the EQ fast) — see BUILDER.md
+web/builder.html         write a recipe, then listen to every candidate and choose
+voices/recipes/          the recipes voices are built from (codephreak.recipe.json)
 web/capture.html         microphone capture + live vprint. No server, nothing uploaded.
 engine/oscilloscope.js   the definition the Python twin must agree with
 test/test_vprint.py      proves the two agree
@@ -110,6 +115,47 @@ This print fingerprints a **render**. It is not the sAGI identity:
 edit. The previous SAVANTE (JAIMLA with NEURAL an octave down, in echo, 2026-09-23) is kept in the
 DeltaVerse store beside the new one.
 
+### PROFESSOR CODEPHREAK
+
+`codephreak.voaice` is **Professor Codephreak** — *authoritative, fun, cryptoAGI*: technical depth and zero fluff,
+confident enough to enjoy itself; the voice of the Professor Codephreak songs (start with *Terminal*). It is the first
+voice made with **the builder** (below), and like SAVANTE it was **selected, not designed** — but the selection is now
+a tool anyone can run, from a recipe anyone can read.
+
+- **Recipe:** [`voices/recipes/codephreak.recipe.json`](voices/recipes/codephreak.recipe.json). Five bases × two
+  deliveries = ten candidates, every one speaking the same words in codephreak's own register: *"I am Professor
+  Codephreak. Platform architect. I build the substrate, and I hand you the keys. Verification beats permission. Take
+  it, own it, use it, share it. Start with Terminal: terminal recursion, a loop that learns to move."*
+- **Two lineages, two voices.** The **open** lineage — `en_US-bryce-medium`, `en_US-john-medium`,
+  `en_US-norman-medium`, all public domain (md5 checked against `piper-voices.json`, MODEL_CARDs kept) — gives
+  `codephreak.voaice`, **mintable** as a voice card. The **in-house** lineage — NEURAL (`en_GB-alan-medium`) and
+  `en_GB-northern_english_male-medium`, lessac-derived — gives `codephreak_inhouse.voaice`: mindX's own expression,
+  **not mintable**.
+- **Fitness, fixed before listening:** pitch median in 100–125 Hz (0.30, authoritative), harmonic-to-noise ratio
+  (0.25, clarity), **liveliness** — the spread of pitch, (p90 − p10) / median, in 0.25–0.45 (0.20, *fun*) — pace
+  2.7–3.2 words per second (0.15), spectral centroid 1.8–2.8 kHz (0.10, presence).
+- **The name is said right as written:** espeak-ng reads *Codephreak* as /kˈəʊdfɹiːk/ ("CODE-freak"), so it needs no
+  lexicon entry.
+- **Measured:** building on the mindX VPS (2026-11-30). The winners' numbers go here when the build finishes; until
+  then there is no print to quote.
+
+## Building a voice — the builder
+
+New voices are made by measurement, not by ear alone: write what "good" means, render every candidate, let the numbers
+propose and a person decide. **[BUILDER.md](BUILDER.md)** is the guide.
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install numpy scipy      # scipy optional: numpy alone works, slower EQ
+.venv/bin/python tools/build_voice.py voices/recipes/codephreak.recipe.json \
+    --models /path/to/piper/models --out build/codephreak --piper /path/to/piper
+```
+
+Out come a finished `.wav` and a measured `.voaice` per candidate, `scores.json`, and the winner of each lineage
+with its recipe inside (`recipe` block: base, licence, lineage, delivery, finish, fitness, `mintable`). Open
+**`web/builder.html`**: tab 1 writes a recipe (bases, deliveries, finish, fitness — weights must sum to 1) and gives
+the exact command; tab 2 takes `scores.json` and the `.wav` files, plays every candidate beside its scores, marks the
+measured winner, and lets you choose — an export records when a person overrules the number.
+
 **The espeak-ng lineage is kept, not overwritten.** The realm's first rendered store
 (2026-09-02) was espeak-ng 1.51 wearing the voices' names — a stated ratio on the reference,
 mapped onto `-s` and `-p` (neural 172/50, jaimla 161/46, overlord 147/42, ovie 185/54,
@@ -177,17 +223,26 @@ python3 tools/voaice.py compare voices/neural.voaice voices/jaimla.voaice
 localhost (a microphone needs a secure context); it has no server side, nothing is
 uploaded, and it writes the WAV and the `.voaice` in the browser.
 
-## vCLONE captures. It does not clone.
+## vCLONE — capture, measure, clone, and say how close
 
-`vCLONE` is a voice in the DeltaVerse registry that renders nothing and says so in
-three words: *voice not cloned*. This repository is the honest version of that —
-capture, measure, print, compare. **There is no synthesiser here**, and nothing
-here will turn a capture into a speaking voice.
+`vCLONE` used to stop at the seam: capture, measure, print — *voice not cloned*. It is finished now. The synthesiser is
+still not in this repository — it is the voaice service's cloner (audio.cpp `pocket_tts`, `POST /voicey/ref`, then
+`/voicey?ref=`) — and what voaice adds is the part that keeps a clone honest: **it measures the clone against the
+capture, beside a preset as the control**, and writes the verdict into `synthesis`.
 
-The `synthesis` field in every `.voaice` is the seam where one would attach, and
-it is `null` in every file shipped. It exists so that the interface is written
-down and so that a file claiming a voice can be asked *which model speaks it*. A
-file that claims otherwise should be disbelieved until it names one.
+```bash
+python3 tools/clone.py my-capture.wav --id myvoice --label MYVOICE --transcript "what the capture says"
+# → voices/myvoice.voaice : measured + vprint from the capture, synthesis filled, verified true|false and why
+```
+
+`web/capture.html` does the same in the browser: RECORD, STOP, then **CLONE** — which uploads only after you tick that the
+voice is yours (or its owner agreed), plays the clone, the preset and you side by side, and puts the verdict into the
+`.voaice` you download. **Verified** means the clone's spectral envelope is clearly closer to the capture than the
+preset's (clone ≤ 0.6 × preset distance) and the audio came from a cloning backend. The service's own check found
+cloned-vs-reference **0.113** against preset-vs-reference **0.538** (see mindX `voaice/VOICEY.md`). Cloning runs about
+6× slower than realtime on the 2-vCPU host, so a test line takes a minute or more.
+
+Clone only a voice whose owner agreed. The reference is kept by the server that clones from it.
 
 ## Pronunciation — what a voice says
 

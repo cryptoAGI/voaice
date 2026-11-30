@@ -11,23 +11,18 @@
   "text": "",
   "source": "",
   "measuredAt": "",
-  "tool": "voaice/1 \u2014 template, nothing measured"
+  "tool": "voaice/1 — template: fill it with tools/clone.py or web/capture.html (CLONE)"
  },
  "synthesis": null,
  "_why": [
-  "vCLONE is a voice in the DeltaVerse registry that renders nothing, and its",
-  "registry note says so in three words: 'voice not cloned'. This file is the",
-  "same statement in the same format as the voices that DO exist, so the cast",
-  "has a shape for it rather than a hole.",
+  "vCLONE is the voice you make from your own capture. This file is its template: measured, vprint and synthesis",
+  "are null until a real capture fills them.",
   "",
-  "measured and vprint are null because nothing has been measured. They are",
-  "filled by `voaice.py measure` against a real capture \u2014 web/capture.html",
-  "makes one from a microphone. Until then a null here is the truth and a",
-  "plausible-looking number would not be.",
+  "Fill it: web/capture.html records and measures; CLONE (or tools/clone.py) sends the capture to the voaice cloner",
+  "(audio.cpp pocket_tts via /voicey/ref), has the clone speak a test line, and measures it against the capture beside a",
+  "preset as the control. measured + vprint stay the capture's; synthesis records the engine, the endpoint, the hashes,",
+  "both distances and the verdict — verified only if the clone is clearly closer to the capture than the preset.",
   "",
-  "synthesis is the seam. A cloner would satisfy it: given the identity above,",
-  "produce speech. Nothing in this repository implements one. The field exists",
-  "so that the interface is written down and so that a file claiming a voice can",
-  "be asked which model speaks it."
+  "Until a capture fills it, a null here is the truth and a plausible-looking number would not be."
  ]
 }

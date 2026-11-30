@@ -64,16 +64,30 @@ measurement parameters is a number nobody can responsibly compare to anything, a
 `measured: null` and `vprint: null` are the honest state of an unmeasured voice
 (`voices/vclone.voaice`). A plausible-looking number in their place would not be.
 
-## `synthesis` is a seam, not a feature
+## `synthesis` — the seam, filled only by a verified clone
+
+`synthesis` is where a voice names **which model speaks it**. It is `null` in a file that only measures (most of
+`voices/`), and it is filled by `tools/clone.py` or `web/capture.html` (CLONE) when a capture has been cloned:
 
 ```jsonc
-"synthesis": null
+"synthesis": {
+  "engine": "audiocpp:pocket_tts",                 // X-Voaice-Backend of the clone's audio: what actually produced it
+  "endpoint": "https://deltaverse.pythai.net/voicey?ref=",
+  "ref": "…", "ref_sha256": "…", "ref_seconds": 9.4, // the capture the clone was made from, by hash
+  "test_text": "…", "clone_sha256": "…",           // what the clone said, and the hash of what it said
+  "control": {"persona": "savante", "backend": "audiocpp:supertonic"},
+  "envelope_distance": {"clone_vs_capture": 0.11, "preset_vs_capture": 0.52, "method": "…"},
+  "f0_median": {"capture": 112.0, "clone": 115.3}, // tools/clone.py only
+  "verified": true,                                // clone ≤ 0.6 × preset distance AND a cloning backend
+  "why": "clone lands closer to the capture than the preset",
+  "checked_at": "…", "consent": "…"
+}
 ```
 
-The interface a synthesiser would satisfy: given the identity above, produce
-speech. Nothing in this repository implements one, and every shipped file has
-`null` here. A `.voaice` that claims a voice should be asked which model speaks
-it.
+Rules: **`measured` and `vprint` stay the capture's** — the identity is the person's recording, never the synthesiser's
+output. A clone that fails the test is still written, with `verified: false` and `why`; a file whose `synthesis` names no
+engine, or whose `verified` is missing, should be disbelieved. The control matters: a distance means nothing without a
+preset measured the same way beside it.
 
 ## Two kinds of measurement, and they do not mix
 
