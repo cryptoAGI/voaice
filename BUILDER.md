@@ -70,6 +70,25 @@ Out come `<candidate>.wav`, `<candidate>.voaice`, `scores.json`, and the winners
 every candidate plays side by side with its scores, the measured winner is marked, and **choose** exports the chosen
 candidate's recipe — a person can overrule the number, and the export says so.
 
+## 3b · Stage 2 — shape a body into a unique voice
+
+`tools/shape_voice.py` takes stage 1's renders and shapes the chosen body, using what the realm's voices taught:
+**LEADER** (authority from pitch and pace, one voice shaped), **OVERLORD** (an octave layer low-passed so it is felt,
+kept light; an exciter for edge; a diffuse room, never an echo), **SAVANTE** (selected by fitness, and distinct from the
+cast). Each variant is pitch-shifted (resample + WSOLA, duration kept), layered, excited, roomed, EQ'd, levelled,
+measured, and scored — with **uniqueness**: the distance to the nearest measured voice in `voices/` (log f0, log
+centroid, liveliness).
+
+```bash
+python tools/shape_voice.py voices/recipes/codephreak.shape.json --build build/codephreak --out build/codephreak-shape --cast voices
+```
+
+The shape recipe names the bodies (stage-1 candidates), the grid (pitch, octave gain, exciter, room) and its own
+fitness. Needs numpy **and scipy** (filters, convolution). `scores.json` from stage 2 opens in `web/builder.html` like
+stage 1's. Professor Codephreak departs from **NEURAL** (the operator's template of an excellent voice): its clarity and
+presence kept, its flat delivery improved, its pitch raised into the empty place in the cast (110–135 Hz, between the
+male cluster at 83–107 Hz and SAVANTE at 150 Hz).
+
 ## 4 · Keep it honest
 
 - A `.voaice` is measured or it is null — never a plausible number.

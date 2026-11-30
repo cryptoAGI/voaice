@@ -132,6 +132,7 @@ def main():
     ap.add_argument("recipe"); ap.add_argument("--models", required=True); ap.add_argument("--out", required=True)
     ap.add_argument("--piper", default="piper"); ap.add_argument("--python", default=sys.executable)
     ap.add_argument("--only")
+    ap.add_argument("--fresh", action="store_true", help="re-render candidates that are already built")
     a = ap.parse_args()
     R = json.loads(Path(a.recipe).read_text(encoding="utf-8"))
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
@@ -145,6 +146,15 @@ def main():
                 continue
             raw, wav, vo = out / f"{cid}.raw.wav", out / f"{cid}.wav", out / f"{cid}.voaice"
             t0 = time.time()
+            if wav.exists() and vo.exists() and not a.fresh:      # already built and measured: reuse, re-score
+                x, _ = read_wav(wav); seconds = len(x) / sr_out
+                meas = json.loads(vo.read_text())["measured"]
+                vals = terms_of(meas, seconds, words); total, parts = score(vals, R["fitness"])
+                rows.append({"candidate": cid, "base": bid, "model": base["model"], "lineage": base["lineage"],
+                             "licence": base.get("licence"), "delivery": did, **d, "seconds": round(seconds, 2),
+                             "build_s": 0.0, "fitness": total, "values": {k: round(v, 3) for k, v in vals.items()}, "parts": parts, "reused": True})
+                print(f"{cid:22} fitness {total:.3f}  (reused)", flush=True)
+                continue
             subprocess.run([a.piper, "-m", str(Path(a.models) / f"{base['model']}.onnx"), "-f", str(raw),
                             "--length_scale", str(d["length_scale"]), "--noise_scale", str(d["noise_scale"]),
                             "--noise_w", str(d["noise_w"]), "--sentence_silence", str(d["sentence_silence"])],

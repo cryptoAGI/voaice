@@ -1,0 +1,93 @@
+{
+ "format": "voaice-shape/1",
+ "id": "codephreak",
+ "label": "PROFESSOR CODEPHREAK",
+ "character": "authoritative, fun, cryptoAGI — the authority on platform architecture, software engineering, machine learning and blockchain; in-house, unique, departing from NEURAL",
+ "departure": "NEURAL (en_GB-alan-medium) — the operator's example of an excellent voice and the template to improve on",
+ "mintable": false,
+ "text": "I am Professor Codephreak. Platform architect. I build the substrate, and I hand you the keys. Verification beats permission. Take it, own it, use it, share it. Start with Terminal: terminal recursion, a loop that learns to move.",
+ "bodies": [
+  "alan-steady",
+  "alan-brisk"
+ ],
+ "grid": {
+  "pitch": [
+   1.14,
+   1.2,
+   1.26
+  ],
+  "octave_gain": [
+   0.0,
+   0.1
+  ],
+  "exciter": [
+   0.0,
+   0.08
+  ],
+  "room_wet": [
+   0.0,
+   0.05
+  ]
+ },
+ "eq": [
+  {
+   "f": 180,
+   "q": 1.0,
+   "gain_db": 1.5
+  },
+  {
+   "f": 2800,
+   "q": 1.1,
+   "gain_db": 2.0
+  }
+ ],
+ "compress": {
+  "threshold_db": -20.0,
+  "ratio": 2.2,
+  "attack_ms": 10.0,
+  "release_ms": 140.0
+ },
+ "level": {
+  "target_dbfs": -18.0
+ },
+ "lessons": {
+  "NEURAL": "the template: keep its clarity (HNR 32.9) and presence (centroid 2618 Hz); improve its flat delivery (liveliness 0.23)",
+  "LEADER": "authority by shaping one voice — pitch and pace — not by replacing it",
+  "OVERLORD": "an octave layer, low-passed, for presence; kept light (OVERLORD's heavy layer reads liveliness 1.07 — octave errors); an exciter for edge; a diffuse room, never an echo",
+  "SAVANTE": "chosen by fitness and distinct from the cast — uniqueness is scored against every measured .voaice",
+  "JAIMLA": "the cast's high voice (182 Hz) — codephreak stays below SAVANTE (150 Hz) and above the male cluster (83–107 Hz)"
+ },
+ "fitness": {
+  "f0": {
+   "lo": 110,
+   "hi": 135,
+   "falloff": 15,
+   "weight": 0.25,
+   "why": "the empty place in the cast: above NEURAL/OVERLORD/LEADER, below SAVANTE"
+  },
+  "uniqueness": {
+   "full": 2.0,
+   "weight": 0.25,
+   "why": "distance to the nearest cast voice (log f0, log centroid, liveliness; units of 0.15) — 2.0 counts as fully distinct"
+  },
+  "hnr": {
+   "full": 30,
+   "weight": 0.2,
+   "why": "keep NEURAL's clarity; shaping that smears the voice loses here"
+  },
+  "live": {
+   "lo": 0.28,
+   "hi": 0.45,
+   "falloff": 0.15,
+   "weight": 0.15,
+   "why": "fun: more movement than NEURAL's 0.23, never OVERLORD's octave-error 1.07"
+  },
+  "centroid": {
+   "lo": 2300,
+   "hi": 2900,
+   "falloff": 500,
+   "weight": 0.15,
+   "why": "NEURAL's presence, kept"
+  }
+ }
+}
