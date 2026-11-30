@@ -94,7 +94,7 @@ def cast_points(cast_dir, exclude=()):
     pts = []
     for f in sorted(Path(cast_dir).glob("*.voaice")):
         d = json.loads(f.read_text()); m = d.get("measured")
-        if not m or d.get("id") in exclude:
+        if not m or any(str(d.get("id", "")).startswith(e) for e in exclude):   # its own earlier builds are not cast
             continue
         f0 = m["f0"]
         pts.append({"id": d.get("id"), "f0": f0["median"], "centroid": m["metrics"]["spectralCentroid"],

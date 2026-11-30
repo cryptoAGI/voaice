@@ -15,7 +15,7 @@ voices/overlord.voaice   OVERLORD — layered: the whole cast in one delivery (1
 voices/leaderofearth.voaice  LEADER — layered: one voice, shaped (reference ×0.92 speed ×0.88 pitch + broadcast EQ), measured
 voices/leader_tone.voaice    LEADER's second face — earth as tone, Jaimla an octave up in echo, measured
 voices/savante.voaice       SAVANTE (said sav-ont) — layered: the evolved open voice, piper en_US-kristin-medium from PYTHAI/voaice, measured, recipe + reference inside
-voices/codephreak.voaice    PROFESSOR CODEPHREAK — built by tools/build_voice.py from voices/recipes/codephreak.recipe.json: the measured winner over open bases (bryce · john · norman); codephreak_inhouse.voaice is the in-house winner
+voices/codephreak.voaice    PROFESSOR CODEPHREAK — NEURAL shaped into its own voice by tools/build_voice.py → tools/shape_voice.py (in-house, not mintable); codephreak_open.voaice is the open, mintable stage-1 winner
 voices/espeak-ng/*.espeak.voaice  the espeak-ng lineage of neural · jaimla · overlord · ovie · participant (2026-09-02), measured
 archive/espeak-ng-store-2026-09-02/  every espeak-era recording of /map, /periphery and /404, whole, with the renderer of record
 archive/first-piper-overlord-2026-09-03/  the two-voice OVERLORD, the stage between espeak and the cast
@@ -117,27 +117,65 @@ DeltaVerse store beside the new one.
 
 ### PROFESSOR CODEPHREAK
 
-`codephreak.voaice` is **Professor Codephreak** — *authoritative, fun, cryptoAGI*: technical depth and zero fluff,
-confident enough to enjoy itself; the voice of the Professor Codephreak songs (start with *Terminal*). It is the first
-voice made with **the builder** (below), and like SAVANTE it was **selected, not designed** — but the selection is now
-a tool anyone can run, from a recipe anyone can read.
+`codephreak.voaice` is **Professor Codephreak** — *authoritative, fun, cryptoAGI*: the authority on platform
+architecture, software engineering, machine learning and blockchain, confident enough to enjoy itself; the voice of the
+Professor Codephreak songs (start with *Terminal*). It is **in-house and unique**, and it departs from **NEURAL** — the
+operator's example of an excellent voice and the template to improve on. It is the first voice made with **both stages
+of the builder** (below): like SAVANTE it was **selected, not designed**, and the selection is a tool anyone can run.
 
-- **Recipe:** [`voices/recipes/codephreak.recipe.json`](voices/recipes/codephreak.recipe.json). Five bases × two
-  deliveries = ten candidates, every one speaking the same words in codephreak's own register: *"I am Professor
-  Codephreak. Platform architect. I build the substrate, and I hand you the keys. Verification beats permission. Take
-  it, own it, use it, share it. Start with Terminal: terminal recursion, a loop that learns to move."*
-- **Two lineages, two voices.** The **open** lineage — `en_US-bryce-medium`, `en_US-john-medium`,
-  `en_US-norman-medium`, all public domain (md5 checked against `piper-voices.json`, MODEL_CARDs kept) — gives
-  `codephreak.voaice`, **mintable** as a voice card. The **in-house** lineage — NEURAL (`en_GB-alan-medium`) and
-  `en_GB-northern_english_male-medium`, lessac-derived — gives `codephreak_inhouse.voaice`: mindX's own expression,
-  **not mintable**.
-- **Fitness, fixed before listening:** pitch median in 100–125 Hz (0.30, authoritative), harmonic-to-noise ratio
-  (0.25, clarity), **liveliness** — the spread of pitch, (p90 − p10) / median, in 0.25–0.45 (0.20, *fun*) — pace
-  2.7–3.2 words per second (0.15), spectral centroid 1.8–2.8 kHz (0.10, presence).
+Every candidate speaks the same words, in codephreak's own register: *"I am Professor Codephreak. Platform architect. I
+build the substrate, and I hand you the keys. Verification beats permission. Take it, own it, use it, share it. Start
+with Terminal: terminal recursion, a loop that learns to move."*
+
+**Stage 1 — the body** ([`codephreak.recipe.json`](voices/recipes/codephreak.recipe.json)): five bases × two
+deliveries, scored on pitch 100–125 Hz, clarity (HNR), liveliness, pace and presence.
+
+| candidate | lineage | fitness | f0 Hz | liveliness | HNR dB | centroid Hz |
+|---|---|---|---|---|---|---|
+| northern-brisk | in-house | **0.875** | 114.3 | 0.44 | 12.5 | 2273 |
+| northern-steady | in-house | 0.865 | 109.7 | 0.42 | 13.3 | 2304 |
+| alan-brisk (NEURAL) | in-house | 0.827 | 97.1 | 0.28 | 28.9 | 2704 |
+| alan-steady (NEURAL) | in-house | 0.791 | 96.7 | 0.32 | 27.9 | 2736 |
+| bryce-steady | open | **0.671** | 131.3 | 0.39 | 21.1 | 2889 |
+| bryce-brisk | open | 0.669 | 132.0 | 0.4 | 21.0 | 2885 |
+| norman-steady | open | 0.66 | 104.5 | 0.72 | 17.1 | 1859 |
+| norman-brisk | open | 0.638 | 105.5 | 0.6 | 14.8 | 1845 |
+| john-brisk | open | 0.621 | 111.9 | 0.53 | 13.2 | 2852 |
+| john-steady | open | 0.578 | 112.5 | 0.55 | 13.4 | 2973 |
+
+Northern scored highest in stage 1 because its pitch sat inside the band, but its clarity is less than half NEURAL's
+(HNR 12.5 against 28.9). Pitch can be shaped and clarity cannot be added back, so the shaping started from NEURAL. That
+was a decision, not a number: NEURAL is the template the voice must improve on, and stage 2's fitness chooses codephreak.
+
+**Stage 2 — the shaping** ([`codephreak.shape.json`](voices/recipes/codephreak.shape.json),
+`tools/shape_voice.py`): NEURAL's two renders × pitch {1.14, 1.20, 1.26} × octave layer {0, 0.1} × exciter {0, 0.08} ×
+room {0, 0.05} = **48 variants**, each measured and scored on pitch 110–135 Hz (the empty place in the cast), uniqueness
+against every measured `.voaice`, clarity, liveliness 0.28–0.45 and presence. What each voice taught is written in the
+recipe's `lessons`: NEURAL (keep its clarity and presence, lift its flat delivery), LEADER (authority by shaping one
+voice, not replacing it), OVERLORD (an octave layer felt, not heard — kept light; a room, never an echo), SAVANTE
+(chosen by fitness, distinct from the cast), JAIMLA (the high voice codephreak stays below).
+
+**The winner — `alan-brisk__p1.26_o0.1_x0_r0.05`, fitness 0.9455 (measured 2026-11-30 on the mindX VPS):**
+
+| | NEURAL (the departure) | **PROFESSOR CODEPHREAK** |
+|---|---|---|
+| pitch median | 97 Hz | **121.8 Hz** (p10–p90 101–137) |
+| liveliness | 0.23 | **0.29** |
+| clarity (HNR) | 32.9 dB | **35.4 dB** |
+| presence (centroid) | 2618 Hz | **2501 Hz** |
+| octave errors | — | 2.5 % |
+| nearest cast voice | — | SAVANTE, distance **1.56** |
+
+Read honestly: codephreak is clearer than NEURAL, livelier, and sits in its own register — above the male cluster
+(83–107 Hz), below SAVANTE (150 Hz). Its uniqueness, 1.56, is short of the 2.0 the recipe counts as fully distinct, and
+the winner sits on the grid's edge (pitch 1.26), so the next build should open the grid upward and widen liveliness
+before claiming more. The pace is NEURAL's (2.2 words per second); pace was not a stage-2 term.
+
+- **Two seats.** `codephreak.voaice` (shaped, in-house) is mindX's own expression and **not mintable** — NEURAL's
+  base is lessac-derived. `codephreak_open.voaice` is the open stage-1 winner, `en_US-bryce-medium` (public domain),
+  unshaped: the **mintable** seat, kept until an open body is shaped to the same standard.
 - **The name is said right as written:** espeak-ng reads *Codephreak* as /kˈəʊdfɹiːk/ ("CODE-freak"), so it needs no
   lexicon entry.
-- **Measured:** building on the mindX VPS (2026-11-30). The winners' numbers go here when the build finishes; until
-  then there is no print to quote.
 
 ## Building a voice — the builder
 
