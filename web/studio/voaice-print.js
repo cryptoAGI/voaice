@@ -9,6 +9,11 @@
  * A print is a measurement of one recording. It does not say who is speaking, and two people can give like prints. */
 import * as An from './voaice-analyse.js';
 export const BANDS = 24, LO = 100, HI = 8000, PIC_LO = 60;
+/** four groups of frequency, each with its own colour in the picture: what in a voice lives where */
+export const GROUPS = [{ id: 'pitch', from_hz: 60, to_hz: 300, what: 'the note of the voice and its first harmonics' }, { id: 'body', from_hz: 300, to_hz: 1000, what: 'the first formant: how open and warm it is' },
+  { id: 'clarity', from_hz: 1000, to_hz: 3500, what: 'the second and third formants: which vowel, how forward' }, { id: 'air', from_hz: 3500, to_hz: 8000, what: 'breath and hiss: s, sh, brightness' }];
+/** which group a frequency falls in: 0 to 3 */
+export const groupOf = (hz) => (hz < 300 ? 0 : hz < 1000 ? 1 : hz < 3500 ? 2 : 3);
 const r1 = (v) => (v == null || !Number.isFinite(v) ? null : Math.round(v * 10) / 10), r3 = (v) => (v == null || !Number.isFinite(v) ? null : Math.round(v * 1000) / 1000);
 /** the picture: cols across time, bands up a log scale from 60 Hz, each 0..1 over 70 dB below the loudest point */
 export function picture(x, sr, cols = 240, bands = 64) {
@@ -24,11 +29,11 @@ export function picture(x, sr, cols = 240, bands = 64) {
 /** the shape of the spectrum where the sound is voiced, from one part of it to another (0..1): BANDS numbers in dB about their own mean */
 export function profile(x, sr, track, from = 0, to = 1) {
   const n = sr > 30000 ? 2048 : 1024, hi = Math.min(HI, sr / 2 * 0.98), lo = Math.log(LO), st = (Math.log(hi) - lo) / BANDS, acc = new Float64Array(BANDS), secs = x.length / sr, voicedAt = (t) => { const r = track[Math.min(track.length - 1, Math.max(0, Math.round((t - 0.02) / 0.01)))]; return !!(r && r[1]); };
-  let frames = 0; const run = (all) => { acc.fill(0); frames = 0; for (let i = Math.floor(x.length * from); i + n <= x.length * to; i += n / 2) { if (!all && !voicedAt((i + n / 2) / sr)) continue; const m = An.spectrum(x, i, n);
-    for (let b = 0; b < BANDS; b++) { const a = Math.max(1, Math.floor(Math.exp(lo + b * st) * n / sr)), z = Math.max(a, Math.ceil(Math.exp(lo + (b + 1) * st) * n / sr) - 1); let s = 0; for (let k = a; k <= z && k < m.length; k++) s += m[k] * m[k]; acc[b] += s / (z - a + 1); } frames++; } };
-  run(false); const voiced = frames > 0; if (!voiced) run(true); if (!frames || secs <= 0) return { db: null, frames: 0, voiced: false };
+  let frames = 0; const gp = new Float64Array(GROUPS.length), run = (all) => { acc.fill(0); gp.fill(0); frames = 0; for (let i = Math.floor(x.length * from); i + n <= x.length * to; i += n / 2) { if (!all && !voicedAt((i + n / 2) / sr)) continue; const m = An.spectrum(x, i, n);
+    for (let b = 0; b < BANDS; b++) { const a = Math.max(1, Math.floor(Math.exp(lo + b * st) * n / sr)), z = Math.max(a, Math.ceil(Math.exp(lo + (b + 1) * st) * n / sr) - 1); let s = 0; for (let k = a; k <= z && k < m.length; k++) s += m[k] * m[k]; acc[b] += s / (z - a + 1); } for (let k = Math.ceil(60 * n / sr); k < m.length && k * sr / n < HI; k++) gp[groupOf(k * sr / n)] += m[k] * m[k]; frames++; } };
+  run(false); const voiced = frames > 0; if (!voiced) run(true); if (!frames || secs <= 0) return { db: null, frames: 0, voiced: false, groups: null };
   const db = Array.from(acc, (s) => 10 * Math.log10(Math.max(s / frames, 1e-18))), mean = db.reduce((s, d) => s + d, 0) / BANDS;
-  return { db: db.map((d) => r1(Math.max(-40, d - mean))), frames, voiced };
+  const all = gp.reduce((t, v) => t + v, 0); return { db: db.map((d) => r1(Math.max(-40, d - mean))), frames, voiced, groups: all > 0 ? Array.from(gp, (v) => r1(100 * v / all)) : null };
 }
 const med = (a) => { const s = a.filter((v) => v != null).sort((p, q) => p - q); return s.length ? s[Math.floor(s.length / 2)] : null; };
 /** the numbers two prints are compared by: the profile, the pitch, the breath in the voice and the slope of its
@@ -62,7 +67,7 @@ export async function print(x, sr, an = An.analyse(x, sr)) {
   const whole = profile(x, sr, an.track), part = (from, to) => { const tr = an.track.filter((r) => r[0] >= an.seconds * from && r[0] < an.seconds * to), f0s = tr.map((r) => r[1]).filter(Boolean), p = profile(x, sr, an.track, from, to); return p.db && p.frames >= 4 && f0s.length >= 10 ? { profile_db: p.db, pitch: { median_hz: med(f0s) }, texture: {}, tilt_db_per_octave: 0 } : null; };
   const p = { format: 'voaice.print/1', bands: { count: BANDS, from_hz: LO, to_hz: Math.round(Math.min(HI, sr / 2 * 0.98)), scale: 'logarithmic', over: whole.voiced ? 'the voiced frames' : 'every frame: nothing was voiced' }, profile_db: whole.db,
     pitch: { median_hz: an.pitch.median_hz, p10_hz: an.pitch.p10_hz, p90_hz: an.pitch.p90_hz, liveliness: an.pitch.liveliness }, formants_hz: an.spectrum.formants_hz, texture: { hnr_db: an.texture.hnr_db, jitter_pct: an.texture.jitter_pct, shimmer_pct: an.texture.shimmer_pct }, tilt_db_per_octave: an.spectrum.tilt_db_per_octave };
-  p.vector = vector(p); const a = part(0, 0.5), b = part(0.5, 1), steady = a && b ? likeness({ vector: vector(a) }, { vector: vector(b) }, 1) : null; p.quality = quality(an, steady);
+  p.groups = GROUPS.map((g, i) => ({ id: g.id, from_hz: g.from_hz, to_hz: g.to_hz, share_pct: whole.groups ? whole.groups[i] : null })); p.vector = vector(p); const a = part(0, 0.5), b = part(0.5, 1), steady = a && b ? likeness({ vector: vector(a) }, { vector: vector(b) }, 1) : null; p.quality = quality(an, steady);
   p.id = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(p.vector))))].slice(0, 8).map((v) => v.toString(16).padStart(2, '0')).join('');
   p.read_this = 'A print of one recording. Compared with another print it says how alike two measurements are, never who is speaking.';
   return p;
