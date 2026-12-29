@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>voaicey: the voice studio</title>
+<meta name="description" content="Shape a new voice from a point of departure, see it, measure it, and keep it. Everything runs on this device.">
+<link rel="stylesheet" href="voaicey.css">
+</head>
+<body>
+<header class="vy-top">
+  <h1>voaicey <span>the voice studio</span></h1>
+  <label class="vy-name">Whose voice <input id="vy-name" type="text" maxlength="48" autocomplete="off" spellcheck="false" placeholder="a name"></label>
+  <label class="vy-switch"><input id="vy-auto" type="checkbox"> Autonomous: it chooses its own voice</label>
+  <a id="vy-back" href="build.html" hidden>Back to the builder</a>
+</header>
+<p class="vy-say">A new voice is derived from a point of departure. Everything here runs on this device: no sound is sent anywhere. Every number is a measurement of a recording, and nothing here identifies a speaker.</p>
+<p id="vy-msg" class="vy-msg" role="status" aria-live="polite"></p>
+<main class="vy-grid">
+  <section class="vy-card" aria-labelledby="h-src"><h2 id="h-src">1 · Point of departure</h2><div id="vy-src"></div></section>
+  <section class="vy-card vy-wide" aria-labelledby="h-scope"><h2 id="h-scope">2 · Scopes</h2><div id="vy-scopes"></div></section>
+  <section class="vy-card" aria-labelledby="h-shape"><h2 id="h-shape">3 · Shape</h2><div id="vy-shape"></div></section>
+  <section class="vy-card vy-wide" aria-labelledby="h-board"><h2 id="h-board">4 · Board</h2><div id="vy-board"></div></section>
+  <section class="vy-card vy-wide" aria-labelledby="h-eq"><h2 id="h-eq">5 · Equaliser</h2><div id="vy-eq"></div></section>
+  <section class="vy-card" aria-labelledby="h-auto"><h2 id="h-auto">6 · Autonomous mode</h2><div id="vy-autobox"></div></section>
+  <section class="vy-card vy-wide" aria-labelledby="h-an"><h2 id="h-an">7 · Analysis</h2><div id="vy-an"></div></section>
+  <section class="vy-card vy-wide" aria-labelledby="h-fx"><h2 id="h-fx">8 · Forensics</h2><div id="vy-fx"></div></section>
+  <section class="vy-card" aria-labelledby="h-out"><h2 id="h-out">9 · Keep</h2><div id="vy-out"></div></section>
+</main>
+<footer class="vy-foot">voaicey is part of <a href="https://github.com/cryptoAGI/voaice">cryptoAGI/voaice</a>. MIT. No dependencies, no network after the page has loaded.</footer>
+<noscript><p class="vy-msg">The studio needs JavaScript: all of it runs in this page.</p></noscript>
+<script type="module" src="voaicey.js" data-config="voaicey.config.json"></script>
+</body>
+</html>

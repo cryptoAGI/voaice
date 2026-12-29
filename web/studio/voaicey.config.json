@@ -1,0 +1,54 @@
+{
+ "$what": "What the studio starts with. cast: the measured voices of voices/, so a new voice can be placed away from them (regenerate with the lines in README.md). departures: samples to depart from, each {id, label, belongs_to, sample, sample_sha256, body, licence}; empty here, because this repository ships no audio: use a file or the microphone, or add your own.",
+ "departures": [],
+ "cast": [
+  {
+   "id": "codephreak",
+   "f0": 121.82,
+   "centroid": 2501.4,
+   "live": 0.294
+  },
+  {
+   "id": "codephreak_open",
+   "f0": 131.25,
+   "centroid": 2889.2,
+   "live": 0.392
+  },
+  {
+   "id": "jaimla",
+   "f0": 182.23,
+   "centroid": 2771.9,
+   "live": 0.32
+  },
+  {
+   "id": "leader_tone",
+   "f0": 86.64,
+   "centroid": 1860.8,
+   "live": 0.434
+  },
+  {
+   "id": "leaderofearth",
+   "f0": 83.52,
+   "centroid": 1947.9,
+   "live": 0.236
+  },
+  {
+   "id": "neural",
+   "f0": 97.14,
+   "centroid": 2618.0,
+   "live": 0.232
+  },
+  {
+   "id": "overlord",
+   "f0": 98.88,
+   "centroid": 2033.8,
+   "live": 1.071
+  },
+  {
+   "id": "savante",
+   "f0": 150.0,
+   "centroid": 2685.9,
+   "live": 0.376
+  }
+ ]
+}

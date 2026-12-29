@@ -403,3 +403,17 @@ Where the voices are heard and kept:
 ## Licence
 
 MIT. See `LICENSE`.
+
+## voaicey: the voice studio
+
+`web/studio/` is the whole desk in one page: a spectrometer, an oscilloscope and a spectrogram, an eight-number
+shape with a slight seeded nuance, a channel strip, parametric and graphic equalisers, the analysers (pitch, texture,
+spectrum, formants, level), a forensics panel, and an autonomous mode in which a voice's owner chooses for itself by
+measurement. It derives a new voice from a point of departure; it does not hand out anyone's voice.
+
+```bash
+node web/studio/server.js     # http://127.0.0.1:7878/
+node test/test_studio.mjs
+```
+
+See [web/studio/README.md](web/studio/README.md).
