@@ -7,6 +7,7 @@ import * as Sh from './voaice-shape.js';
 import * as Bd from './voaice-board.js';
 import * as An from './voaice-analyse.js';
 import * as Au from './voaice-auto.js';
+import * as Pr from './voaice-print.js';
 import { JOBS } from './voaicey-worker.js';
 import { desk } from './voaicey-layout.js';
 
@@ -16,6 +17,7 @@ const hex = async (bytes) => [...new Uint8Array(await crypto.subtle.digest('SHA-
 const say = (t, bad) => { $('vy-msg').textContent = t; $('vy-msg').className = 'vy-msg' + (bad ? ' bad' : ''); }, fmt = (x, d = 1) => (x == null ? 'none' : Number(x).toFixed(d));
 const note = (hz) => { if (!hz) return ''; const n = Math.round(69 + 12 * Math.log2(hz / 440)); return ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'][((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1); };
 const S = { cfg: { departures: [], cast: [] }, name: '', dep: null, seed: '1', mine: {}, by: null, board: Bd.FLAT(), src: null, out: null, anA: null, anB: null, took: null, auto: null, show: true, spec: { mode: 'line', hold: true, freeze: false, smooth: 0.7 } };
+Object.assign(S, { step: 1, named: false, lean: true, shaped: false, listened: false, said: null, printA: null, printB: null, picA: null, picB: null, guide: { speak: (() => { try { return localStorage.getItem('voaicey.guide') !== '0'; } catch (e) { return true; } })() } });
 const P = new URLSearchParams(location.search);
 
 /* ---------- this machine: threads, memory, graphics ---------- */
@@ -60,11 +62,11 @@ async function config() {
   const tryJson = async (u) => { try { const r = await fetch(u); return r.ok ? await r.json() : null; } catch (e) { return null; } };
   const at = (document.querySelector('script[data-config]') || { dataset: {} }).dataset.config; if (!at) return { departures: [], cast: [] };
   const s = await tryJson(at); if (!s) return { departures: [], cast: [] }; if (!s.voices) return { departures: s.departures || [], cast: s.cast || [], builder: false };
-  return { builder: true, departures: Object.entries(s.voices).filter(([, v]) => v && v.departure).map(([id, v]) => ({ id, label: v.label, belongs_to: v.belongs_to, sample: v.sample, sample_sha256: v.sample_sha256, body: v.body, licence: v.licence, attribution: v.attribution, file: v.file })), cast: s.cast_points || [] };
+  return { builder: true, departures: Object.entries(s.voices).filter(([, v]) => v && v.departure).map(([id, v]) => ({ id, label: v.label, belongs_to: v.belongs_to, sample: v.sample, sample_sha256: v.sample_sha256, body: v.body, licence: v.licence, attribution: v.attribution, file: v.file, guide: v.guide })), cast: s.cast_points || [] };
 }
 const label = () => (S.name || 'voice').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'voice';
 const castHz = () => S.cfg.cast.map((c) => c.f0), baseHz = () => (S.anA && S.anA.pitch.median_hz) || 120;
-const shape = () => { const own = Sh.ownShape(label(), S.seed, baseHz(), castHz()), v = {}; for (const f of Sh.SLIDERS) v[f.id] = f.id in S.mine ? S.mine[f.id] : own[f.id]; return v; };
+const shape = () => { const own = Sh.ownShape(label(), S.seed, baseHz(), castHz(), S.lean), v = {}; for (const f of Sh.SLIDERS) v[f.id] = f.id in S.mine ? S.mine[f.id] : own[f.id]; return v; };
 
 /* ---------- sound in ---------- */
 let ctx = null; const audio = () => (ctx = ctx || new (window.AudioContext || window.webkitAudioContext)());
@@ -72,7 +74,7 @@ async function take(bytes, what, facts = {}) {
   say('Reading ' + what + '…'); const sha = await hex(bytes), head = new Uint8Array(bytes.slice(0, 44)), dv = new DataView(head.buffer), isWav = head.length >= 44 && String.fromCharCode(...head.slice(0, 4)) === 'RIFF', most = secondsFor(S.machine.ram);
   const buf = await audio().decodeAudioData(bytes.slice(0)), n = Math.min(buf.length, buf.sampleRate * most), x = new Float64Array(n); for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) x[i] += d[i] / buf.numberOfChannels; }
   S.src = { x, sr: buf.sampleRate, what, facts: { name: what, bytes: bytes.byteLength, sha256: sha, container: isWav ? 'WAV, ' + dv.getUint16(22, true) + ' channel(s), ' + dv.getUint32(24, true) + ' Hz, ' + dv.getUint16(34, true) + ' bit' : 'not a WAV: decoded by this browser', decoded: buf.numberOfChannels + ' channel(s) mixed to one, ' + buf.sampleRate + ' Hz' + (buf.length > n ? ', first ' + most + ' s of ' + Math.round(buf.duration) + ' s' : ''), ...facts } };
-  const mine = S.src, o = await work('source', { x, sr: buf.sampleRate }); if (S.src !== mine) return; S.anA = o.an; S.hintsA = o.hints; S.houseA = o.house; S.cal = calOf(S.dep && S.dep.id, housePoint(S.houseA)); drawShape(); await render();
+  const mine = S.src, o = await work('source', { x, sr: buf.sampleRate }); if (S.src !== mine) return; S.anA = o.an; S.hintsA = o.hints; S.houseA = o.house; S.printA = o.print; S.picA = o.pic; S.fpA = o.fp; S.cal = calOf(S.dep && S.dep.id, housePoint(S.houseA)); drawShape(); await render(); if (S.src === mine) arrived();
 }
 async function loadDeparture(d) { try { const r = await fetch(d.sample); if (!r.ok) throw new Error('answered ' + r.status); const b = await r.arrayBuffer(); if (d.sample_sha256 && await hex(b) !== d.sample_sha256) throw new Error('it is not the file this page was made with'); S.dep = d; await take(b, d.label + '\'s sample', { belongs_to: d.belongs_to, stands_on: d.body, licence: d.licence }); } catch (e) { say('That sample could not be read: ' + e.message, true); } }
 function drawSource() {
@@ -147,14 +149,101 @@ let timer = null, busy = false, again = false; const changed = () => { for (cons
 async function render() {
   if (!S.src) { drawSay(); return; } if (busy) { again = true; return; } busy = true; say('Making the voice…'); const t0 = performance.now();
   try { const v = shape(), src = S.src, o = await work('render', { x: src.x, sr: src.sr, shape: v, seed: label() + ':' + S.seed, board: S.board }); if (S.src !== src) throw new Error('the recording changed while it was being made; making it again');
-    S.out = { x: o.sound, sr: src.sr, shape: v }; S.took = o.took; S.anB = o.an; S.hintsB = o.hints; S.houseB = o.house; S.machine.ms = Math.round(performance.now() - t0); say('Made. A is the departure, B is the new voice.'); }
+    S.out = { x: o.sound, sr: src.sr, shape: v }; S.took = o.took; S.anB = o.an; S.hintsB = o.hints; S.houseB = o.house; S.printB = o.print; S.picB = o.pic; S.fpB = o.fp; S.machine.ms = Math.round(performance.now() - t0); say('Made. A is the departure, B is the new voice.'); }
   catch (e) { if (S.src && /recording changed/.test(e.message)) again = true; else say('The voice could not be made: ' + e.message, true); }
-  busy = false; drawSay(); drawAnalysis(); drawForensics(); drawKeep(); machineSay(); if (again) { again = false; render(); }
+  busy = false; drawSay(); drawAnalysis(); drawForensics(); drawKeep(); machineSay(); guideSay(); if (again) { again = false; render(); }
 }
-const STEPS = [['1', 'Choose', 'src', () => !!S.src, 'a point of departure'], ['2', 'Shape', 'shape', () => !!S.out, 'eight numbers, or its own choice'], ['3', 'Mix', 'board', () => anyBoard(), 'board and equaliser'], ['4', 'Measure', 'an', () => !!S.anB, 'analysis and forensics'], ['5', 'Keep', 'keep', () => !!S.kept, 'the voice and its file']];
-function drawSteps() { let next = true; fill($('vy-steps'), ...STEPS.map(([n, name, card, done, what]) => { const ok = done(), a = el('a', { href: '#card-' + card }, el('b', { textContent: ok ? '✓' : n }), el('span', {}, name + ' ', el('small', { textContent: what }))), li = el('li', { className: (ok ? 'done' : '') + (!ok && next ? ' next' : '') }, a); li.dataset.step = n; if (!ok) next = false; if (ok) a.setAttribute('aria-label', name + ': ' + what + ', done');
-  a.addEventListener('click', (e) => { e.preventDefault(); go(card); }); return li; })); }
+const PATH = [['1', 'Departure', 'a voice to start from', () => !!S.src], ['2', 'Name', 'what the new voice is called', () => !!S.src && S.named], ['3', 'Shape', 'until it sounds right', () => S.shaped], ['4', 'Listen', 'beside the departure', () => S.listened], ['5', 'Keep', 'its file, its print, its sound', () => !!S.kept]];
+function drawSteps() { fill($('vy-steps'), ...PATH.map(([n, name, what, done]) => { const ok = !!done(), here = Number(n) === S.step, a = el('a', { href: '#vy-guide' }, el('b', { textContent: ok ? '✓' : n }), el('span', {}, name + ' ', el('small', { textContent: what }))), li = el('li', { className: (ok ? 'done' : '') + (here ? ' next' : '') }, a); li.dataset.step = n; if (here) a.setAttribute('aria-current', 'step'); if (ok) a.setAttribute('aria-label', name + ': ' + what + ', done');
+  a.addEventListener('click', (e) => { e.preventDefault(); enter(Number(n)); }); return li; })); }
 const go = (card) => { const c = $('card-' + card); if (!c) return; Desk.act(card, 'open'); c.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); c.querySelector('[data-grab]').focus({ preventScroll: true }); };
+/* ---------- the way through: five steps. Each is said in words; where the departure has the lines, it is said aloud:
+ * first in the departure's own voice, then through the shape of the new one ---------- */
+/** a voice print, drawn: the sound from start to end with low at the bottom, the line of its pitch over it, and at the
+ *  right the shape of its spectrum where it is voiced, which is what two prints are compared by. A drawing of a measurement. */
+const rgbOf = (k) => { const id = 'rgb:' + k; if (!palette.has(id)) { const t = document.createElement('canvas').getContext('2d'); t.fillStyle = C(k); t.fillRect(0, 0, 1, 1); palette.set(id, t.getImageData(0, 0, 1, 1).data); } return palette.get(id); };
+function drawPrint(c, pic, key, o = {}) {
+  if (!c || !c.clientWidth) return; const g = fit(c), w = c.width, h = c.height, d = devicePixelRatio, L = Math.round(28 * d), foot = Math.round(13 * d), side = Math.round(w * 0.15), pw = w - L - side - 5 * d, ph = h - foot; g.clearRect(0, 0, w, h); c._plot = null; if (!pic || pw < 20) return;
+  const col = rgbOf(key), off = document.createElement('canvas'); off.width = pic.cols; off.height = pic.bands; const og = off.getContext('2d'), im = og.createImageData(pic.cols, pic.bands);
+  for (let i = 0; i < pic.cols; i++) for (let b = 0; b < pic.bands; b++) { const a = pic.v[i * pic.bands + b], q = ((pic.bands - 1 - b) * pic.cols + i) * 4, hot = Math.max(0, a - 0.72) / 0.28 * 0.75; for (let k = 0; k < 3; k++) im.data[q + k] = col[k] + (255 - col[k]) * hot; im.data[q + 3] = Math.min(255, Math.pow(a, 1.7) * 320); }
+  og.putImageData(im, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(off, L, 0, pw, ph);
+  const lo = Math.log(pic.lo_hz), hi = Math.log(pic.hi_hz), Y = (hz) => ph - (Math.log(Math.max(hz, pic.lo_hz)) - lo) / (hi - lo) * ph; g.font = Math.round(9 * d) + 'px ui-monospace,monospace'; g.fillStyle = C('tick'); g.strokeStyle = C('grid'); g.lineWidth = 1; g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (const hz of [100, 300, 1000, 3000]) { if (hz >= pic.hi_hz) continue; const y = Math.round(Y(hz)) + 0.5; g.beginPath(); g.moveTo(L, y); g.lineTo(L + pw, y); g.stroke(); g.fillText(hz >= 1000 ? hz / 1000 + 'k' : String(hz), L - 3 * d, y); }
+  g.textBaseline = 'bottom'; g.textAlign = 'left'; g.fillText('0', L, h); g.textAlign = 'right'; g.fillText(fmt(pic.seconds, 1) + ' s', L + pw, h);
+  if (o.track) { g.strokeStyle = C('ink'); g.lineWidth = 1.5 * d; g.lineJoin = 'round'; g.beginPath(); let pen = false, last = 0; for (const [t, f0] of o.track) { if (!f0 || t - last > 0.03) pen = false; if (!f0) continue; const x = L + t / pic.seconds * pw, y = Y(f0); if (pen) g.lineTo(x, y); else g.moveTo(x, y); pen = true; last = t; } g.stroke(); }
+  if (o.fp && o.fp.profile_db) { const x0 = L + pw + 5 * d, P = o.fp.profile_db, plo = Math.log(o.fp.bands.from_hz), pst = (Math.log(o.fp.bands.to_hz) - plo) / P.length; g.fillStyle = C(key); g.globalAlpha = 0.9;
+    for (let b = 0; b < P.length; b++) { const y1 = Y(Math.exp(plo + b * pst)), y0 = Y(Math.exp(plo + (b + 1) * pst)); g.fillRect(x0, y0 + 0.5 * d, Math.max(d, Math.min(1, (P[b] + 40) / 65) * side), Math.max(1, y1 - y0 - d)); } g.globalAlpha = 1; }
+  c._plot = { L: L / d, pw: pw / d, seconds: pic.seconds };
+}
+const G = { cache: new Map(), turn: 0 }, active = () => !navigator.userActivation || navigator.userActivation.hasBeenActive;
+async function guideSound(key) { const d = S.dep, g = d && d.guide && d.guide[key]; if (!g) return null; const id = d.id + ':' + key;
+  if (!G.cache.has(id)) { const r = await fetch(g.file); if (!r.ok) throw new Error('answered ' + r.status); const b = await r.arrayBuffer(); if (g.sha256 && await hex(b) !== g.sha256) throw new Error('it is not the file this page was made with'); const buf = await audio().decodeAudioData(b); G.cache.set(id, { x: Float64Array.from(buf.getChannelData(0)), sr: buf.sampleRate }); } return G.cache.get(id); }
+/** say a line of the guide: as the departure recorded it, or through the new voice's shape and board. False when nothing was said. */
+async function speak(key, shaped, asked) {
+  if ((!S.guide.speak && !asked) || !active()) return false; const mine = ++G.turn;
+  try { const g = await guideSound(key); if (!g) return false; let s = g; if (shaped) { const o = await work('speak', { x: g.x, sr: g.sr, shape: shape(), seed: label() + ':' + S.seed, board: S.board }); s = { x: o.sound, sr: g.sr }; } if (mine !== G.turn) return false; S.said = { ...s, key, shaped: !!shaped }; play('G'); return true; }
+  catch (e) { say('The guide could not speak: ' + e.message + '. Its words are written above.', true); return false; }
+}
+const readSay = (r) => r.from + (r.from === 'its sounds' ? ' read as ' : ' reads as ') + r.as;
+const LINES = { 2: ['hello', false], 3: ['shape', true], 5: ['keep', true] };
+function show(n, focus) { if (n > 1 && !S.src) { say('Choose a voice to start from first.', true); n = 1; } S.step = n; drawGuide(); if (focus) $('vy-g-title').focus({ preventScroll: true }); }
+function enter(n) { show(n, true); const l = LINES[S.step]; if (l) speak(l[0], l[1]); }
+function arrived() { if (S.step === 1) { show(2, false); speak('hello', false); } else drawGuide(); }
+function setName(v, on) { S.name = String(v || '').trim().slice(0, 48); $('vy-name').value = S.name; S.by = null; S.named = !!S.name; changed(); if (on && !S.named) { say('Give it a name first.', true); drawSteps(); } else if (on && S.src) enter(3); else drawSteps(); }
+function another() { stop(); Object.assign(S, { name: '', named: false, shaped: false, listened: false, kept: false, mine: {}, seed: '1', by: null }); $('vy-name').value = ''; if ($('vy-seed')) $('vy-seed').value = '1'; changed(); show(1, true); }
+function drawGuide() {
+  const g = $('vy-guide'), n = S.step, d = S.dep || {}, who = d.label || 'the recording', line = (k) => (d.guide && d.guide[k] ? d.guide[k].text : null), name = (S.name || '').trim(), NAME = name ? name.toUpperCase() : 'the new voice', kids = [], nav = [];
+  const B = (t, f, cls, id) => { const b = el('button', { type: 'button', textContent: t, className: cls || '' }); if (id) b.id = id; b.addEventListener('click', f); return b; }, P = (which, t) => { const b = B(t, () => play(which)); b.dataset.play = which; b.setAttribute('aria-pressed', 'false'); return b; }, sp = () => el('span', { className: 'sp' });
+  g.dataset.step = n; rows = rows.filter((r) => !r.dataset.guide); drawSteps(); for (const c of document.querySelectorAll('.vy-card')) c.classList.toggle('now', c.dataset.step === String(n));
+  let title = '', text = '', key = null;
+  if (n === 1) { const deps = S.cfg.departures; title = 'Choose the voice to start from';
+    text = deps.length ? 'A new voice starts from one that exists. Choose ' + deps.map((x) => x.label).join(' or ') + ': it speaks, its voice print is drawn beside this, and it tells you what comes next.' : 'A new voice starts from a recording. Choose one, or record a few seconds: its voice print is drawn beside this.';
+    kids.push(el('div', { className: 'row' }, ...deps.map((x) => { const b = B(x.label, () => loadDeparture(x), 'go'); b.dataset.gdep = x.id; return b; }), B(deps.length ? 'A recording of your own' : 'Choose a recording', () => $('vy-src').querySelector('input[type=file]').click(), deps.length ? '' : 'go'), B('Record', () => go('src'))));
+    if (deps.length) kids.push(el('p', { className: 'help', textContent: 'Each of these voices belongs to its owner. Yours departs from one of them; it is not a copy.' })); if (S.src) nav.push(sp(), B('Next: name it', () => enter(2), 'go')); }
+  else if (n === 2) { title = 'Name the new voice'; key = 'hello'; text = line(key) || 'This is ' + who + ', and beside it is its voice print. A new voice starts from it. Next, give your new voice a name.';
+    const inp = el('input', { type: 'text', id: 'vy-g-name', value: name, maxLength: 48, autocomplete: 'off', spellcheck: false, placeholder: 'a name' }), reads = el('ul', { className: 'reads', id: 'vy-g-reads' }), lean = el('input', { type: 'checkbox', id: 'vy-g-lean', checked: S.lean });
+    const read = () => { const t = inp.value.trim(), l = Sh.leaning(t).reads; fill(reads, ...(!S.lean ? [el('li', { className: 'none', textContent: 'The name is not read: the voice comes from the seed alone.' })] : l.length ? l.map((r) => el('li', {}, el('b', { textContent: r.from }), readSay(r).slice(r.from.length))) : [el('li', { className: 'none', textContent: t ? 'This name leans the voice no way: it comes from the seed alone.' : 'Type a name to see how it reads.' })])); };
+    inp.setAttribute('aria-describedby', 'vy-g-reads'); inp.addEventListener('input', read); inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') setName(inp.value, true); }); lean.addEventListener('change', () => { S.lean = lean.checked; S.by = null; read(); changed(); }); read();
+    kids.push(el('div', { className: 'row' }, el('label', { htmlFor: 'vy-g-name', textContent: 'Name' }), inp, B('Use this name', () => setName(inp.value, true), 'go', 'vy-g-use')), reads, el('div', { className: 'row' }, el('label', {}, lean, ' let the name lean the voice')),
+      el('p', { className: 'help', textContent: 'The name comes first because the voice is drawn from it. Only the word is read: what it says (Butch reads as heavy and low) and the sounds it is made of. Nothing is assumed about who carries the name. It is a starting point: every slider is yours to move.' }));
+    nav.push(B('Back', () => show(1, true)), sp()); }
+  else if (n === 3) { title = 'Shape ' + NAME; key = 'shape'; text = line(key) || 'This is how ' + NAME + ' sounds. Move the sliders until it sounds right to you.';
+    const l = S.lean ? Sh.leaning(name).reads : [], rs = Sh.SLIDERS.map((f) => slider({ ...f, mine: () => f.id in S.mine }, () => shape()[f.id], (v) => { S.mine[f.id] = v; S.by = null; }, 'g-')); rs.forEach((r) => { r.dataset.guide = '1'; rows.push(r); });
+    const seedTo = (v) => { S.seed = v; if ($('vy-seed')) $('vy-seed').value = v; S.by = null; changed(); };
+    kids.push(l.length ? el('p', { className: 'help', id: 'vy-g-from', textContent: 'From the name: ' + l.map(readSay).join('; ') + '.' }) : null, el('div', { className: 'vy-gsliders' }, ...rs),
+      el('div', { className: 'row' }, P('B', '\u25B6 Hear it'), B('Roll again', () => seedTo(String((parseInt(S.seed, 10) || 1) + 1))), B('Back to the name\'s own', () => { S.mine = {}; seedTo('1'); }), B('Let it choose for itself', () => { $('vy-auto').checked = true; autoState(); go('auto'); }), B('Board and equaliser', () => go('board'))));
+    nav.push(B('Back', () => show(2, true)), sp(), B('It sounds right', () => { S.shaped = true; enter(4); }, 'go', 'vy-g-next')); }
+  else if (n === 4) { title = 'Listen: ' + who + ', then ' + NAME; text = 'Play the departure, then the new voice. Their prints are beside this: two voices, one departed from the other.';
+    kids.push(el('div', { className: 'row' }, P('A', '\u25B6 A, ' + who), P('B', '\u25B6 B, ' + NAME)), el('div', { id: 'vy-g-cmp' }), el('div', { className: 'row' }, B('Scopes', () => go('scopes')), B('Analysis', () => go('an')), B('Forensics', () => go('fx'))));
+    nav.push(B('Back', () => show(3, true)), sp(), B('Keep this voice', () => { S.listened = true; enter(5); }, 'go', 'vy-g-next')); }
+  else { title = 'Keep ' + NAME; key = 'keep'; text = line(key) || NAME + ' is ready. Keep it now: export its voice file, its voice print and its sound.';
+    const off = !S.out, bs = [B('Export all three', keepAll, 'go', 'vy-g-all'), B(label() + '.voaice', keepVoaice), B(label() + '.voiceprint', keepPrint), B(label() + '.voice.wav', keepWav)]; bs.forEach((b) => { b.disabled = off; }); if (S.cfg.builder) { const u = B('Use this shape in the builder', toBuilder); u.disabled = off; bs.push(u); }
+    kids.push(el('div', { className: 'row' }, ...bs), el('p', { className: 'help', id: 'vy-g-kept', role: 'status', textContent: '' }),
+      el('p', { className: 'help', textContent: 'The .voaice is the voice: how to speak it, where it departed from, and its measurement. The .voiceprint is the print alone, with the checksum of the sound it was taken from. The .wav is the sound: the departure\'s words in the new voice. A browser may ask once before it saves three files.' }));
+    nav.push(B('Back', () => show(4, true)), sp(), B('Start another voice', another)); }
+  if (key && line(key)) { const on = el('input', { type: 'checkbox', id: 'vy-g-speak', checked: S.guide.speak }); on.addEventListener('change', () => { S.guide.speak = on.checked; try { localStorage.setItem('voaicey.guide', on.checked ? '1' : '0'); } catch (e) { /* not kept */ } if (!on.checked && playing === 'G') stop(); drawGuide(); });
+    nav.push(B('\u25B6 Say it again', () => speak(key, LINES[n][1], true), '', 'vy-g-say-again'), el('label', {}, on, ' spoken guide')); }
+  $('vy-g-num').textContent = 'Step ' + n + ' of 5'; $('vy-g-title').textContent = title; const sayP = $('vy-g-say'); sayP.textContent = text; sayP.classList.toggle('aloud', !!(key && line(key) && S.guide.speak));
+  fill($('vy-g-do'), ...kids); fill($('vy-g-nav'), ...nav); marks(); guideSay();
+}
+/** what changes without a step changing: the two prints, and how far the new voice is from the departure */
+function guideSay() {
+  const box = $('vy-g-prints'); if (!box) return; const d = S.dep || {}, name = (S.name || '').trim();
+  const tile = (id, which, cap, on, pic, pr, an, fp, col, none) => { const hz = on && an && an.pitch.median_hz, Q = on && fp && fp.quality, weak = Q && Q.checks.find((k) => k.grade !== 'good'), c = el('canvas', { id }),
+      t = el('div', { className: 'vy-print' + (on && pic ? '' : ' none') }, el('p', { className: 'cap', textContent: cap }), c, el('b', {}, hz ? fmt(hz, 1) + ' ' : '', el('small', { textContent: hz ? 'Hz' : none })),
+        Q ? el('p', { className: 'pq ' + Q.grade, title: Q.checks.map((k) => k.says).join('. ') + '.' }, el('i', { textContent: Q.grade + ' print' }), ' ' + fmt(Q.voiced_seconds, 1) + ' s voiced, ' + fmt(Q.dynamic_range_db, 0) + ' dB clear' + (Q.steadiness == null ? '' : ', halves ' + fmt(Q.steadiness, 2) + ' alike')) : null,
+        weak ? el('p', { className: 'help', textContent: weak.says.charAt(0).toUpperCase() + weak.says.slice(1) + '.' }) : null, el('code', { textContent: on && pr ? pr.hash.slice(0, 24) + '\u2026' : '', title: on && pr ? 'vprint ' + pr.hash : '' }));
+    if (on && pr) t.dataset.hash = pr.hash; if (Q) t.dataset.grade = Q.grade; c.setAttribute('role', 'img'); c.setAttribute('aria-label', on && pic ? cap + ': the sound from start to end, low at the bottom, the line of its pitch, and the shape of its spectrum at the right. Click to play from there.' : cap + ': ' + none);
+    c.addEventListener('click', (e) => { if (!c._plot) return; const r = c.getBoundingClientRect(), f = (e.clientX - r.left - c._plot.L) / c._plot.pw; play(which, Math.max(0, Math.min(1, f)) * c._plot.seconds); });
+    t._draw = () => drawPrint(c, on && pic, col, on ? { track: an && an.track, fp } : {}); return t; };
+  const has = !!S.out && (S.named || S.step > 2), a = tile('vy-p-a', 'A', 'Voice print: ' + (S.src ? d.label || 'the recording' : 'the departure'), !!S.src, S.picA, S.printA, S.anA, S.fpA, 'trace-a', 'drawn when a voice is chosen'),
+    b = tile('vy-p-b', 'B', 'Voice print: ' + (name || 'the new voice'), has, S.picB, S.printB, S.anB, S.fpB, 'trace-b', S.src ? 'drawn when the voice has its name' : 'drawn when the new voice is made'), like = S.src && has && S.fpA && S.fpB ? Pr.likeness(S.fpA, S.fpB) : null, ap = like == null ? null : Pr.apart(S.fpA, S.fpB);
+  const big = el('button', { type: 'button', id: 'vy-g-big', textContent: S.guide.big ? 'Smaller' : 'Larger' }); big.setAttribute('aria-pressed', String(!!S.guide.big)); big.addEventListener('click', () => { S.guide.big = !S.guide.big; guideSay(); });
+  $('vy-guide').classList.toggle('big', !!S.guide.big);
+  fill(box, a, b, el('p', { className: 'vy-like', id: 'vy-g-like' }, like == null ? el('span', { textContent: S.src ? 'Two prints are compared here once the new voice has its name.' : 'A voice print: the sound over time, its pitch, and the shape of its spectrum.' }) : el('span', {}, 'Likeness ', el('b', { textContent: fmt(like, 2) }), ': ' + Pr.verdict(like) + '. The profiles differ by ' + fmt(ap.profile_db, 1) + ' dB, the pitch by ' + fmt(Math.abs(ap.pitch_semitones), 1) + ' semitones.'), big)); requestAnimationFrame(() => { a._draw(); b._draw(); });
+  const cmp = $('vy-g-cmp'); if (cmp) { const fa = S.anA && S.anA.pitch.median_hz, fb = S.out && S.anB && S.anB.pitch.median_hz, pa = S.anA && An.point(S.anA), pb = S.out && S.anB && An.point(S.anB), semi = fa && fb ? 12 * Math.log2(fb / fa) : null;
+    fill(cmp, fa && fb ? el('div', { className: 'well' }, el('dl', { className: 'facts' }, ...[['Departure', fmt(fa, 1) + ' Hz'], ['New voice', fmt(fb, 1) + ' Hz, ' + (Math.abs(semi) < 0.05 ? 'the same pitch' : fmt(Math.abs(semi), 1) + ' semitones ' + (semi > 0 ? 'higher' : 'lower'))], ['Apart', pa && pb ? fmt(An.distance(pa, pb), 2) + ' in the house\'s units: above 1 is plainly another voice' : 'not measured'], ['Likeness', like == null ? 'not compared' : fmt(like, 2) + ': ' + Pr.verdict(like)]].flatMap(([k, t]) => [el('dt', { textContent: k }), el('dd', { textContent: t })]))) : el('p', { className: 'help', textContent: 'The new voice is being made.' })); }
+}
 function drawSay() {
   for (const g of document.querySelectorAll('[data-gr]')) g.textContent = S.took && S.took[g.dataset.gr] ? '−' + S.took[g.dataset.gr] + ' dB' : '';
   for (const g of document.querySelectorAll('[data-grbar]')) g.firstChild.style.width = Math.min(100, ((S.took && S.took[g.dataset.grbar]) || 0) / 24 * 100) + '%';
@@ -168,8 +257,8 @@ function drawSay() {
 const palette = new Map(), C = (k) => { if (!palette.has(k)) palette.set(k, getComputedStyle(document.documentElement).getPropertyValue('--' + k).trim() || '#888888'); return palette.get(k); };
 let node = null, an = null, playing = null, heard = 'B', peakHold = null, gramX = 0, cursor = null, glS = null, lastT = 0, lastF0 = 0, bufT = null, bufF = null, bufB = null, fpsN = 0, fpsT = 0;
 function play(which, at = 0) {
-  stop(); const s = which === 'A' ? S.src : S.out; if (!s) { say('There is nothing to play yet: choose a point of departure.', true); return; } const c = audio(); c.resume();
-  const b = c.createBuffer(1, s.x.length, s.sr); b.getChannelData(0).set(s.x); node = c.createBufferSource(); node.buffer = b; node.loop = $('vy-loop').checked; an = c.createAnalyser(); an.fftSize = GPU[S.machine.gpu].fft; an.smoothingTimeConstant = S.spec.smooth; an.minDecibels = -100; an.maxDecibels = -10;
+  stop(); const s = which === 'A' ? S.src : which === 'G' ? S.said : S.out; if (!s) { say('There is nothing to play yet: choose a point of departure.', true); return; } const c = audio(); c.resume();
+  const b = c.createBuffer(1, s.x.length, s.sr); b.getChannelData(0).set(s.x); node = c.createBufferSource(); node.buffer = b; node.loop = which !== 'G' && $('vy-loop').checked; an = c.createAnalyser(); an.fftSize = GPU[S.machine.gpu].fft; an.smoothingTimeConstant = S.spec.smooth; an.minDecibels = -100; an.maxDecibels = -10;
   node.connect(an); an.connect(c.destination); node.start(0, Math.max(0, Math.min(Number(at) || 0, s.x.length / s.sr - 0.05))); playing = which; heard = which; node.onended = () => { if (playing === which) { playing = null; marks(); } }; peakHold = null; fpsN = 0; fpsT = performance.now(); marks(); requestAnimationFrame(frame);
 }
 function stop() { if (node) { try { node.onended = null; node.stop(); } catch (e) { /* already stopped */ } node = null; } playing = null; marks(); }
@@ -323,17 +412,24 @@ async function voaiceDoc() {
   m.provenance.kind = 'rendered: a new voice derived from ' + (d.label || 'a recording') + ' by the shape and the board in render. The print names this rendering, not a speaker.';
   return { format: 'voaice/1', id: label(), label: (S.name || label()).toUpperCase(), engine: 'voaice', model: '', sampleRate: m.sampleRate, measured: m.measured, vprint: m.vprint, provenance: m.provenance,
     render: { engine: 'voaice', voice: label(), derived: true, departure: { voice: d.id || 'file', label: d.label || S.src.facts.name, belongs_to: d.belongs_to || null, sample_sha256: S.src.facts.sha256, ...(d.file ? { file: { ...d.file, binds_as: 'point of departure', copied: false } } : {}), ...(d.body ? { body: d.body, licence: d.licence } : {}), ...(d.attribution ? { attribution: d.attribution } : {}) },
-      shape: { format: 'agenticplace.voice-shape/1', seed: S.seed, ...Object.fromEntries(Object.entries(S.out.shape).map(([k, v]) => [k === 'warmth' || k === 'presence' ? k + '_db' : k, v])), ...(S.by ? { chosen_by: S.by } : { set_by_the_holder: Object.keys(S.mine) }) }, board: S.board, note: 'how to speak it, not who it sounds like' },
-    analysis: { format: 'voaicey.analysis/1', pitch: a.pitch, texture: a.texture, spectrum: a.spectrum, level: a.level, pace: a.pace }, ...(S.auto && S.by ? { autonomous: S.auto } : {}), synthesis: null,
+      shape: { format: 'agenticplace.voice-shape/1', seed: S.seed, leaned_by_the_name: S.lean, read_from_the_name: S.lean ? Sh.leaning(label()).reads : [], ...Object.fromEntries(Object.entries(S.out.shape).map(([k, v]) => [k === 'warmth' || k === 'presence' ? k + '_db' : k, v])), ...(S.by ? { chosen_by: S.by } : { set_by_the_holder: Object.keys(S.mine) }) }, board: S.board, note: 'how to speak it, not who it sounds like' },
+    analysis: { format: 'voaicey.analysis/1', print: S.fpB || null, pitch: a.pitch, texture: a.texture, spectrum: a.spectrum, level: a.level, pace: a.pace }, ...(S.auto && S.by ? { autonomous: S.auto } : {}), synthesis: null,
     _why: ['A vprint is a fingerprint of a measurement, not of a speaker. Measured again with other settings, the same voice gives another print.', 'This voice was derived from a point of departure. The departure\'s own voice belongs to its owner.'] };
 }
+/** the print alone: what was measured, and the checksum of the sound it was measured from */
+async function printDoc() { const d = await voaiceDoc(), wav = V.wav(V.toInt16(S.out.x), S.out.sr); return { format: 'voaice.voiceprint/2', id: d.id, label: d.label, vprint: d.vprint, sampleRate: d.sampleRate, measured: d.measured, print: S.fpB, to_the_departure: S.fpA && S.fpB ? { likeness: Pr.likeness(S.fpA, S.fpB), says: Pr.verdict(Pr.likeness(S.fpA, S.fpB)), apart: Pr.apart(S.fpA, S.fpB), departure_print: S.fpA.id } : null, of: { file: label() + '.voice.wav', sha256: await hex(wav), seconds: Math.round(S.out.x.length / S.out.sr * 1000) / 1000 }, departed_from: d.render.departure.label, voice_file: label() + '.voaice', made: new Date().toISOString(),
+  _why: ['A voiceprint is a fingerprint of a measurement, not of a speaker. Measured again with other settings, the same voice gives another print.', 'It names one rendering: the sound whose checksum is in "of". How to speak the voice is in its .voaice.', 'vprint is the house\'s fingerprint of the measurement: it changes with any change. print is what can be compared: likeness() in voaice-print.js gives how alike two prints are, and print.quality says how far this one can be trusted.'] }; }
+const kept = (what) => { S.kept = true; drawSteps(); const k = $('vy-g-kept'); if (k) k.textContent = 'Saved: ' + what + '. Look in this browser\'s downloads.'; };
+const keepWav = () => { save(V.wav(V.toInt16(S.out.x), S.out.sr), label() + '.voice.wav', 'audio/wav'); kept(label() + '.voice.wav'); };
+const keepVoaice = async () => { save(JSON.stringify(await voaiceDoc(), null, 1) + '\n', label() + '.voaice', 'application/json'); kept(label() + '.voaice'); };
+const keepPrint = async () => { save(JSON.stringify(await printDoc(), null, 1) + '\n', label() + '.voiceprint', 'application/json'); kept(label() + '.voiceprint'); };
+const keepAll = async () => { if (!S.out) return; await keepVoaice(); await nap(377); await keepPrint(); await nap(377); keepWav(); kept(label() + '.voaice, ' + label() + '.voiceprint and ' + label() + '.voice.wav'); };
+const toBuilder = () => { try { sessionStorage.setItem('apVoiceShape', JSON.stringify({ name: label(), departure: S.dep && S.dep.id, seed: S.seed, values: S.out.shape, chosen_by: S.by })); location.href = 'build.html'; } catch (e) { say('The shape could not be handed over: ' + e.message, true); } };
 function drawKeep() {
-  const ok = !!S.out, w = el('button', { type: 'button', textContent: 'Download the voice (.wav)', disabled: !ok }), v = el('button', { type: 'button', className: 'go', textContent: 'Download its .voaice', disabled: !ok }), use = el('button', { type: 'button', textContent: 'Use this shape in the builder', disabled: !ok, hidden: !S.cfg.builder }), kept = () => { S.kept = true; drawSteps(); };
-  w.addEventListener('click', () => { save(V.wav(V.toInt16(S.out.x), S.out.sr), label() + '.voice.wav', 'audio/wav'); kept(); }); v.addEventListener('click', async () => { save(JSON.stringify(await voaiceDoc(), null, 1) + '\n', label() + '.voaice', 'application/json'); kept(); });
-  use.addEventListener('click', () => { try { sessionStorage.setItem('apVoiceShape', JSON.stringify({ name: label(), departure: S.dep && S.dep.id, seed: S.seed, values: S.out.shape, chosen_by: S.by })); location.href = 'build.html'; } catch (e) { say('The shape could not be handed over: ' + e.message, true); } });
-  const d = S.dep || {}, facts = ok ? [['Voice', (S.name || label()).toUpperCase()], ['Departed from', (d.label || S.src.facts.name) + (d.belongs_to ? ', which belongs to ' + d.belongs_to : '')], ['Length', fmt(S.out.x.length / S.out.sr, 2) + ' s at ' + S.out.sr + ' Hz'], ['As a file', Math.round((44 + S.out.x.length * 2) / 1024).toLocaleString('en') + ' KB of 16-bit WAV'], ['Voiceprint', S.houseB ? S.houseB.vprint.hash : 'none'], ['Shape set by', S.by || (Object.keys(S.mine).length ? 'the holder: ' + Object.keys(S.mine).join(', ') : 'the name and the seed')]] : null;
-  fill($('vy-out'), facts ? el('div', { className: 'well' }, el('dl', { className: 'facts' }, ...facts.flatMap(([k, t]) => [el('dt', { textContent: k }), el('dd', { textContent: t })]))) : null, el('div', { className: 'row' }, v, w, use),
-    el('p', { className: 'help', textContent: ok ? 'The .voaice holds the measurement of this rendering, the shape, the board and where it departed from. The builder takes the eight numbers of the shape; the board stays here. The voiceprint names this rendering, not a speaker.' : 'Make a voice first.' }));
+  const ok = !!S.out, B = (t, f, cls) => { const b = el('button', { type: 'button', textContent: t, className: cls || '', disabled: !ok }); b.addEventListener('click', f); return b; }, all = B('Export all three', keepAll, 'go'), v = B('Its .voaice', keepVoaice), pr = B('Its .voiceprint', keepPrint), w = B('Its sound (.wav)', keepWav), use = B('Use this shape in the builder', toBuilder); use.hidden = !S.cfg.builder;
+  const d = S.dep || {}, facts = ok ? [['Voice', (S.name || label()).toUpperCase()], ['Departed from', (d.label || S.src.facts.name) + (d.belongs_to ? ', which belongs to ' + d.belongs_to : '')], ['Length', fmt(S.out.x.length / S.out.sr, 2) + ' s at ' + S.out.sr + ' Hz'], ['As a file', Math.round((44 + S.out.x.length * 2) / 1024).toLocaleString('en') + ' KB of 16-bit WAV'], ['Voiceprint', S.printB ? S.printB.hash : 'none'], ['Print quality', S.fpB ? S.fpB.quality.grade + ': ' + S.fpB.quality.checks.map((k) => k.says).join('; ') : 'none'], ['Likeness to the departure', S.fpA && S.fpB ? fmt(Pr.likeness(S.fpA, S.fpB), 2) + ', ' + Pr.verdict(Pr.likeness(S.fpA, S.fpB)) : 'none'], ['Shape set by', S.by || (Object.keys(S.mine).length ? 'the holder: ' + Object.keys(S.mine).join(', ') : 'the name and the seed')]] : null;
+  fill($('vy-out'), facts ? el('div', { className: 'well' }, el('dl', { className: 'facts' }, ...facts.flatMap(([k, t]) => [el('dt', { textContent: k }), el('dd', { textContent: t })]))) : null, el('div', { className: 'row' }, all, v, pr, w, use),
+    el('p', { className: 'help', textContent: ok ? 'Three files. The .voaice is the voice: the shape, the board, where it departed from and its measurement. The .voiceprint is the print alone, with the checksum of the sound. The .wav is the sound. The builder takes the eight numbers of the shape; the board stays here. The voiceprint names this rendering, not a speaker.' : 'Make a voice first.' }));
 }
 
 /* ---------- the desk: every card has a handle, a figure, and edges to size it by ---------- */
@@ -345,7 +441,7 @@ const LAYOUTS = { flow: ['Flow: in the order of the work', mk([['src', 4], ['sco
 function decorate() { for (const c of document.querySelectorAll('#vy-desk > [data-card]')) { const h2 = c.querySelector('h2'), t = h2.textContent, grab = el('button', { type: 'button', className: 'vy-grab', textContent: '⠿', title: 'Drag to move this card. With the keyboard: arrows move it, Shift and arrows size it, Home lets it fit what it holds.' }); grab.dataset.grab = ''; grab.setAttribute('aria-label', 'Move or size ' + t); grab.setAttribute('aria-describedby', 'vy-deskhelp');
   const tool = (act, text, name) => { const b = el('button', { type: 'button', textContent: text, title: name }); b.dataset.act = act; b.setAttribute('aria-label', name + ': ' + t); return b; }, edge = (k) => { const e = el('span'); e.dataset.edge = k; e.setAttribute('aria-hidden', 'true'); e.title = k === 'w' ? 'Drag to change the width' : 'Drag to change the height; double-click to fit what it holds'; return e; };
   c.id = 'card-' + c.dataset.card; c.prepend(el('header', { className: 'vy-head' }, grab, h2, el('span', { className: 'vy-hero', id: 'hero-' + c.dataset.card }), el('span', { className: 'vy-tools' }, tool('narrower', '−', 'Narrower'), tool('wider', '+', 'Wider'), tool('fold', '▾', 'Fold or open')))); c.append(edge('w'), edge('h')); } }
-const redraw = () => { drawEqCurve(); if (S.replot) S.replot(); drawMap(); };
+const redraw = () => { drawEqCurve(); if (S.replot) S.replot(); drawMap(); for (const t of document.querySelectorAll('.vy-print')) if (t._draw) t._draw(); };
 function layoutSel() { const s = $('vy-layout'); fill(s, ...(Desk.own ? [el('option', { value: '', textContent: 'Yours, from ' + Desk.preset })] : []), ...Desk.names.map((k) => el('option', { value: k, textContent: LAYOUTS[k][0] }))); s.value = Desk.own ? '' : Desk.preset; }
 
 /* ---------- begin ---------- */
@@ -358,7 +454,7 @@ const repaint = () => { palette.clear(); redraw(); if (bufT && !playing) { drawS
 let sizing = null; addEventListener('resize', () => { clearTimeout(sizing); sizing = setTimeout(redraw, 144); });
 $('vy-loop').addEventListener('change', () => { if (node) node.loop = $('vy-loop').checked; });
 for (const b of document.querySelectorAll('.vy-transport [data-play]')) b.addEventListener('click', () => (b.dataset.play ? play(b.dataset.play) : stop()));
-$('vy-name').addEventListener('change', () => { S.name = $('vy-name').value.trim(); S.by = null; changed(); }); $('vy-auto').addEventListener('change', () => { if ($('vy-auto').checked) Desk.act('auto', 'open'); autoState(); });
-staff(); drawSource(); drawScopes(); drawShape(); drawBoard(); drawEq(); drawAuto(); drawAnalysis(); drawForensics(); drawKeep(); drawMachine(); drawSay();
-window.Voaicey = { ready: true, state: S, play, stop, render, report, voaiceDoc, runAuto, desk: Desk, pool, go, load: (id) => loadDeparture(S.cfg.departures.find((d) => d.id === id)), take };
+$('vy-name').addEventListener('change', () => setName($('vy-name').value, S.step === 2)); $('vy-auto').addEventListener('change', () => { if ($('vy-auto').checked) Desk.act('auto', 'open'); autoState(); });
+staff(); drawSource(); drawScopes(); drawShape(); drawBoard(); drawEq(); drawAuto(); drawAnalysis(); drawForensics(); drawKeep(); drawMachine(); drawSay(); drawGuide();
+window.Voaicey = { ready: true, state: S, play, stop, render, report, voaiceDoc, runAuto, desk: Desk, pool, go, enter, speak, Pr, printDoc, setName, keepAll, load: (id) => loadDeparture(S.cfg.departures.find((d) => d.id === id)), take };
 const first = S.cfg.departures.find((d) => d.id === P.get('departure')); if (first) loadDeparture(first); if (P.get('auto') === '1') { $('vy-auto').checked = true; Desk.act('auto', 'open'); autoState(); $('card-auto').scrollIntoView({ block: 'center' }); }
