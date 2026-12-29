@@ -1,6 +1,6 @@
 # voaicey: the voice studio
 
-A new voice is derived from a point of departure, seen, measured and kept. One page, ten small modules, no library,
+A new voice is derived from a point of departure, seen, measured and kept. One page, eleven small modules, no library,
 no build step, no request once the page and a sample are loaded. No sound leaves the device.
 
 ```bash
@@ -27,6 +27,44 @@ The five steps, walked with real clicks: NEURAL named Butch, JAIMLA named Pixie,
 | ![step 1](screenshots/9-step1-departure.png) 1: choose the voice to start from | ![step 2](screenshots/10-step2-name.png) 2: the departure has spoken; Butch is read as heavy and low |
 | ![step 3](screenshots/11-step3-shape.png) 3: the new voice says what to do next; its print is beside the departure's | ![step 4](screenshots/12-step4-listen-cypherpunk.png) 4: cypherpunk, Pixie beside JAIMLA |
 | ![step 5](screenshots/13-step5-keep-terminal.png) 5: terminal, three files to keep | ![prints](screenshots/14-voice-prints-larger.png) the two voice prints, larger: pitch line, profile, quality, likeness |
+
+## Windows: float, dock, share
+
+Any card of the desk, and either voice print, can leave the page for a window of its own. The content is moved, not
+copied: a slider in a window is the same slider.
+
+| | |
+|---|---|
+| ![groups](screenshots/15-colour-by-frequency-group.png) the prints coloured by group, with each group's share | ![window](screenshots/16-print-in-its-own-window.png) a print in its own window, drawn finer |
+| ![compass](screenshots/17-compass-inside-a-window.png) one window dragged over another: the compass, and where it would go | ![docked](screenshots/18-docked-right-with-a-card-floating.png) two prints docked right in one window, the equaliser floating |
+
+| To | Do this |
+|---|---|
+| open a print large | double-click it, or press the arrow beside its title. Double-click again, or Escape, returns it |
+| give a card its own window | the arrow in the card's tools, or double-click its title |
+| move a window | drag its title. Size it by its corner |
+| dock it to a side of the page | drag it to that edge, or onto that triangle of the compass at the centre of the page. The page makes room |
+| fill the page | drop it on the square at the centre of the compass |
+| put it inside another window | drag it over that window: the compass appears inside it. A triangle docks beside that window's content on that side; the centre makes it a tab |
+| take it out again | Own window, on the pane's own bar |
+| do all of this without a pointer | the menu in the window's title: floating, docked left, right, top, bottom, fills the page |
+
+The compass is read by triangulation (`zone()` in `voaicey-dock.js`): its two diagonals cut it into four triangles, one
+for each side, and the square at the centre of the centre is the fifth place. A dashed outline shows where the window
+would go before it is dropped. Where windows sit is not remembered between visits.
+
+**Colour by frequency group.** The print is drawn in four colours, one for each group of frequency, and each group
+says what share of the voiced sound lies in it, for the departure and for the new voice:
+
+| Group | Range | What lives there |
+|---|---|---|
+| pitch | 60 to 300 Hz | the note of the voice and its first harmonics |
+| body | 300 Hz to 1 kHz | the first formant: how open and warm it is |
+| clarity | 1 to 3.5 kHz | the second and third formants: which vowel, how forward |
+| air | 3.5 to 8 kHz | breath and hiss: s, sh, brightness |
+
+The grouping follows the watcher's substrate, which is driven by four bands of frequency. One tick draws the print in
+one colour again. A window shows the print finer (480 by 96) than the step does.
 
 ## The way through: five steps
 
@@ -173,7 +211,7 @@ model)`, `render()`, `report()`, `voaiceDoc()` and `state`. `voaice-auto.js` run
 `index.html` `voaicey.css` `voaicey.js` the page · `voaicey-theme.js` the theme, set before the page paints ·
 `voaicey-layout.js` the desk · `voaicey-worker.js` a thread's work · `voaice-measure.js` voaice/1 metrics and vprint ·
 `voaice-shape.js` the eight-number shape · `voaice-board.js` the strip and the equalisers ·
-`voaice-analyse.js` the analysers and the forensic hints · `voaice-print.js` the voice print: picture, print, likeness, quality · `voaice-auto.js` autonomous mode ·
+`voaice-analyse.js` the analysers and the forensic hints · `voaice-print.js` the voice print: picture, print, likeness, quality, groups · `voaicey-dock.js` windows: float, dock, share · `voaice-auto.js` autonomous mode ·
 `voaicey.config.json` the kept voices' points, and any samples to depart from.
 
 To refresh the cast after adding a voice to `voices/`:
