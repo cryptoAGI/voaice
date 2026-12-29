@@ -1,6 +1,6 @@
 # voaicey: the voice studio
 
-A new voice is derived from a point of departure, seen, measured and kept. One page, nine small modules, no library,
+A new voice is derived from a point of departure, seen, measured and kept. One page, ten small modules, no library,
 no build step, no request once the page and a sample are loaded. No sound leaves the device.
 
 ```bash
@@ -26,7 +26,7 @@ The five steps, walked with real clicks: NEURAL named Butch, JAIMLA named Pixie,
 |---|---|
 | ![step 1](screenshots/9-step1-departure.png) 1: choose the voice to start from | ![step 2](screenshots/10-step2-name.png) 2: the departure has spoken; Butch is read as heavy and low |
 | ![step 3](screenshots/11-step3-shape.png) 3: the new voice says what to do next; its print is beside the departure's | ![step 4](screenshots/12-step4-listen-cypherpunk.png) 4: cypherpunk, Pixie beside JAIMLA |
-| ![step 5](screenshots/13-step5-keep-terminal.png) 5: terminal, three files to keep | |
+| ![step 5](screenshots/13-step5-keep-terminal.png) 5: terminal, three files to keep | ![prints](screenshots/14-voice-prints-larger.png) the two voice prints, larger: pitch line, profile, quality, likeness |
 
 ## The way through: five steps
 
@@ -55,10 +55,33 @@ typed. This is a stereotype of the *word*, on purpose, and only of the word: not
 name, no gender, origin or people, and the list must stay that way. It is a starting point. One tick switches it off,
 any slider overrides it, and what was read is written into the `.voaice` (`leaned_by_the_name`, `read_from_the_name`).
 
-**The `.voiceprint`** (`voaice.voiceprint/1`) is the print alone: the `vprint`, what was measured, and under `of` the
-name and sha256 of the sound it was measured from. It is the same print the `.voaice` holds and the step draws. The
-picture beside each step is a drawing of the sound from start to end, low at the bottom: a picture of a measurement,
-not an identity.
+## The voice print
+
+Beside each step the print of the departure and of the new voice are drawn: the sound from start to end with low
+sounds at the bottom, the line of its pitch over it, and at the right the shape of its spectrum. A click plays from
+that moment; Larger gives the prints the width of the step.
+
+Two things are called a print, and they do different work:
+
+| | What it is | What it is for |
+|---|---|---|
+| `vprint` | the house's fingerprint of a measurement (`voaice-measure.js`, the same as `tools/vprint.py`) | naming one rendering exactly: it changes with any change |
+| `print` (`voaice.print/1`, `voaice-print.js`) | the shape of the spectrum over the voiced frames in 24 bands, level taken out; pitch; formants; texture; a vector | comparing two voices, and judging the print itself |
+
+**Likeness** runs from 0 to 1 and is said in words: the same measurement, alike, related, plainly another voice.
+`apart()` says in what: decibels of profile, semitones of pitch. The scale was set on real voices: one voice saying
+different sentences read 0.69 to 0.83, and different voices 0.09 to 0.25. The compare uses the profile, the pitch, the
+breath in the voice and the slope of its spectrum; the formants are in the print but not in the compare, because over
+a few seconds they followed the words more than the voice. That is seven recordings of three voices. It is a guide,
+not a proof, and it never says who is speaking.
+
+**Quality** is a verdict on the measurement, not on the voice. Four checks, each good, fair or poor: at least 3 s of
+voiced sound, 30 dB between the voice and the quiet around it, no clipping, and two halves that agree. The worst of
+the four is the grade, and the print says which check let it down.
+
+**The `.voiceprint`** (`voaice.voiceprint/2`) holds both prints, what was measured, under `of` the name and sha256 of
+the sound, and under `to_the_departure` how alike the new voice is to the one it came from. Loudness does not change
+the print; a different sentence changes it a little; another voice changes it a lot.
 
 ## What is on the desk
 
@@ -150,7 +173,7 @@ model)`, `render()`, `report()`, `voaiceDoc()` and `state`. `voaice-auto.js` run
 `index.html` `voaicey.css` `voaicey.js` the page · `voaicey-theme.js` the theme, set before the page paints ·
 `voaicey-layout.js` the desk · `voaicey-worker.js` a thread's work · `voaice-measure.js` voaice/1 metrics and vprint ·
 `voaice-shape.js` the eight-number shape · `voaice-board.js` the strip and the equalisers ·
-`voaice-analyse.js` the analysers and the forensic hints · `voaice-auto.js` autonomous mode ·
+`voaice-analyse.js` the analysers and the forensic hints · `voaice-print.js` the voice print: picture, print, likeness, quality · `voaice-auto.js` autonomous mode ·
 `voaicey.config.json` the kept voices' points, and any samples to depart from.
 
 To refresh the cast after adding a voice to `voices/`:

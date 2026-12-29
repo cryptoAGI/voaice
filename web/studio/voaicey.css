@@ -101,7 +101,7 @@ td .bar{display:inline-block;height:var(--f5);background:var(--brand);border-rad
 .vy-gsliders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--f34)}.vy-gsliders .slide{grid-template-columns:68px minmax(0,1fr) 138px}
 .reads{display:flex;flex-wrap:wrap;gap:var(--f5) var(--f8);list-style:none;margin:var(--f8) 0;padding:0;font-size:12px}.reads li{padding:var(--f3) var(--f8);border:1px solid var(--line);border-radius:999px;background:var(--well)}.reads li b{color:var(--ink)}.reads li.none{border-style:dashed;color:var(--mute)}
 .vy-gnav{margin:var(--f13) 0 0;padding-top:var(--f13);border-top:1px solid var(--line)}.vy-gnav .sp{flex:1}
-.vy-gprints{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--f13)}.vy-print{display:grid;gap:var(--f5);min-width:0}.vy-print .cap{margin:0}.vy-print canvas{display:block;width:100%;height:110px;background:var(--screen);border:1px solid var(--line);border-radius:calc(var(--radius)*.4)}
+.vy-gprints{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--f13)}.vy-print{display:grid;gap:var(--f5);min-width:0}.vy-print .cap{margin:0}.vy-print canvas{display:block;width:100%;height:144px;cursor:crosshair;background:var(--screen);border:1px solid var(--line);border-radius:calc(var(--radius)*.4)}
 .vy-print b{font:600 18px var(--mono);font-variant-numeric:tabular-nums;color:var(--ink)}.vy-print b small{font-size:11px;color:var(--mute);font-weight:400}.vy-print code{font:11px var(--mono);color:var(--mute);overflow-wrap:anywhere}.vy-print.none canvas{border-style:dashed}
 .vy-card.now{box-shadow:var(--lift),0 0 0 1px var(--c,var(--brand))}html[data-theme=terminal] .vy-card.now{box-shadow:0 0 0 1px var(--c,var(--brand))}
 html[data-theme=terminal] .vy-guide{border-radius:0;box-shadow:none}html[data-theme=terminal] .vy-guide h3::before{content:"> "}
@@ -109,3 +109,8 @@ html[data-theme=cypherpunk] .vy-guide{border:3px double var(--line);border-top:3
 @media (max-width:900px){.vy-guide{margin:var(--f13) var(--f13) 0}.vy-gbody{grid-template-columns:minmax(0,1fr);padding:var(--f13)}.vy-gsliders{grid-template-columns:minmax(0,1fr)}.vy-guide .vy-steps{padding:var(--f13) var(--f13) 0;margin:0}.vy-guide h3{font-size:18px}}
 @media (max-width:520px){.vy-gsliders .slide{grid-template-columns:minmax(0,1fr) auto}}
 @media (max-width:520px){.vy-guide .vy-steps small{display:none}.vy-guide .vy-steps ol{gap:var(--f3)}}
+/* the voice print: its quality, the likeness of two, and a larger view */
+.vy-print .pq{margin:0;font-size:11px;color:var(--mute);line-height:1.4}.vy-print .pq i{font-style:normal;font-weight:600;padding:1px var(--f5);border:1px solid currentColor;border-radius:999px;color:var(--ok);margin-right:var(--f3);white-space:nowrap}.vy-print .pq.fair i{color:var(--hi)}.vy-print .pq.poor i{color:var(--bad)}.vy-print .help{margin:0}.vy-print.none canvas{cursor:default}
+.vy-like{grid-column:1/-1;display:flex;gap:var(--f8) var(--f13);align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0;padding:var(--f8) var(--f13);background:var(--well);border:1px solid var(--line);border-radius:calc(var(--radius)*.6);font-size:12px;color:var(--mute)}.vy-like b{font:600 15px var(--mono);color:var(--ink)}.vy-like span{flex:1 1 21ch;min-width:0}.vy-like button{padding:var(--f2) var(--f8);font-size:11px}
+.vy-guide.big .vy-gbody{grid-template-columns:minmax(0,1fr)}.vy-guide.big .vy-print canvas{height:233px}
+@media (max-width:900px){.vy-print canvas{height:123px}}@media (max-width:520px){.vy-gprints{grid-template-columns:minmax(0,1fr)}}
