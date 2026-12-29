@@ -42,12 +42,15 @@ export async function askModel({ endpoint, model, who, brief, table, fetcher = f
   const hit = table.find((c) => c.id === Number(a.choice)); if (!hit) throw new Error('the model chose a candidate that is not in the table'); return { choice: hit.id, why: String(a.why || '').slice(0, 300), model };
 }
 /** the whole run. make(candidate) gives its measurements { f0, centroid, live, hnr }; cast is [{ id, f0, centroid, live }] */
-export async function run({ brief, n = 12, seed, departures, rng, make, cast, distance, onStep = () => {}, model = null }) {
-  const B = BRIEFS[brief], table = [], started = new Date().toISOString();
-  for (const c of candidates(n, seed, departures, rng)) { const m = await make(c); if (!m || !m.f0) { table.push({ ...c, measured: null, nearest: null, score: { total: 0, parts: {} }, note: 'no pitch found' }); onStep(table.at(-1), table); continue; }
-    let near = { d: Infinity, id: null }; for (const p of cast) { const d = distance(m, p); if (d < near.d) near = { d, id: p.id }; }
-    table.push({ ...c, measured: { f0: r3(m.f0), centroid: Math.round(m.centroid), liveliness: r3(m.live), hnr: r3(m.hnr) }, nearest: { voice: near.id, distance: r3(near.d) }, score: score(m, c.shape, near.d, B.terms) }); onStep(table.at(-1), table); }
-  const byScore = [...table].sort((a, b) => b.score.total - a.score.total)[0]; let winner = byScore, by = 'measurement: the highest score under the brief', why = '';
+export async function run({ brief, n = 12, seed, departures, rng, make, cast, distance, onStep = () => {}, model = null, threads = 1 }) {
+  const B = BRIEFS[brief], table = [], started = new Date().toISOString(), todo = candidates(n, seed, departures, rng); let at = 0;
+  const one = async (c) => { const m = await make(c); let row; if (!m || !m.f0) row = { ...c, measured: null, nearest: null, score: { total: 0, parts: {} }, note: 'no pitch found' };
+    else { let near = { d: Infinity, id: null }; for (const p of cast) { const d = distance(m, p); if (d < near.d) near = { d, id: p.id }; }
+      row = { ...c, measured: { f0: r3(m.f0), centroid: Math.round(m.centroid), liveliness: r3(m.live), hnr: r3(m.hnr) }, nearest: { voice: near.id, distance: r3(near.d) }, score: score(m, c.shape, near.d, B.terms) }; }
+    table.push(row); onStep(row, table); };
+  // several at once when the machine has the threads for it; the candidates and the choice are the same either way
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(threads, todo.length)) }, async () => { while (at < todo.length) await one(todo[at++]); })); table.sort((a, b) => a.id - b.id);
+  const byScore = [...table].sort((a, b) => b.score.total - a.score.total || a.id - b.id)[0]; let winner = byScore, by = 'measurement: the highest score under the brief', why = '';
   if (model) { try { const a = await askModel({ ...model, brief: B, table: table.filter((c) => c.measured) }); winner = table.find((c) => c.id === a.choice); by = 'the model ' + a.model + ', from the table of measurements'; why = a.why; } catch (e) { why = 'the model was asked and could not choose (' + e.message + '), so measurement chose'; } }
   return { format: 'voaicey.auto/1', brief, said: B.say, terms: B.terms, seed, started, candidates: table, winner: winner.id, chosen_by: by, why, highest_score: byScore.id };
 }

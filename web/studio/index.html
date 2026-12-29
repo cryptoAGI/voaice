@@ -5,29 +5,46 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>voaicey: the voice studio</title>
 <meta name="description" content="Shape a new voice from a point of departure, see it, measure it, and keep it. Everything runs on this device.">
+<script src="voaicey-theme.js"></script>
 <link rel="stylesheet" href="voaicey.css">
 </head>
 <body>
+<a class="vy-skip" href="#vy-desk">Skip to the desk</a>
 <header class="vy-top">
   <h1>voaicey <span>the voice studio</span></h1>
   <label class="vy-name">Whose voice <input id="vy-name" type="text" maxlength="48" autocomplete="off" spellcheck="false" placeholder="a name"></label>
-  <label class="vy-switch"><input id="vy-auto" type="checkbox"> Autonomous: it chooses its own voice</label>
-  <a id="vy-back" href="build.html" hidden>Back to the builder</a>
+  <div class="vy-transport" role="group" aria-label="Listen">
+    <button type="button" data-play="A">&#9654; A <span>departure</span></button>
+    <button type="button" data-play="B">&#9654; B <span>new voice</span></button>
+    <button type="button" data-play="">&#9632; Stop</button>
+    <label><input id="vy-loop" type="checkbox"> loop</label>
+    <span class="vy-vu" aria-hidden="true"><i id="vy-vu"></i></span>
+  </div>
+  <label class="vy-switch"><input id="vy-auto" type="checkbox"> Autonomous <span>it chooses its own voice</span></label>
+  <span class="vy-prefs">
+    <label>Layout <select id="vy-layout"></select></label>
+    <button type="button" id="vy-reset" title="Put every card back where this layout has it">Reset</button>
+    <label>Theme <select id="vy-theme"></select></label>
+    <a id="vy-back" href="build.html" hidden>Back to the builder</a>
+  </span>
 </header>
+<nav class="vy-steps" aria-label="The way through"><ol id="vy-steps"></ol></nav>
 <p class="vy-say">A new voice is derived from a point of departure. Everything here runs on this device: no sound is sent anywhere. Every number is a measurement of a recording, and nothing here identifies a speaker.</p>
 <p id="vy-msg" class="vy-msg" role="status" aria-live="polite"></p>
-<main class="vy-grid">
-  <section class="vy-card" aria-labelledby="h-src"><h2 id="h-src">1 · Point of departure</h2><div id="vy-src"></div></section>
-  <section class="vy-card vy-wide" aria-labelledby="h-scope"><h2 id="h-scope">2 · Scopes</h2><div id="vy-scopes"></div></section>
-  <section class="vy-card" aria-labelledby="h-shape"><h2 id="h-shape">3 · Shape</h2><div id="vy-shape"></div></section>
-  <section class="vy-card vy-wide" aria-labelledby="h-board"><h2 id="h-board">4 · Board</h2><div id="vy-board"></div></section>
-  <section class="vy-card vy-wide" aria-labelledby="h-eq"><h2 id="h-eq">5 · Equaliser</h2><div id="vy-eq"></div></section>
-  <section class="vy-card" aria-labelledby="h-auto"><h2 id="h-auto">6 · Autonomous mode</h2><div id="vy-autobox"></div></section>
-  <section class="vy-card vy-wide" aria-labelledby="h-an"><h2 id="h-an">7 · Analysis</h2><div id="vy-an"></div></section>
-  <section class="vy-card vy-wide" aria-labelledby="h-fx"><h2 id="h-fx">8 · Forensics</h2><div id="vy-fx"></div></section>
-  <section class="vy-card" aria-labelledby="h-out"><h2 id="h-out">9 · Keep</h2><div id="vy-out"></div></section>
+<p id="vy-desksays" class="vy-sr" role="status" aria-live="polite"></p>
+<main id="vy-desk" class="vy-grid" tabindex="-1">
+  <section class="vy-card" data-card="src" data-step="1" aria-labelledby="h-src"><h2 id="h-src">Point of departure</h2><div class="vy-body" id="vy-src"></div></section>
+  <section class="vy-card" data-card="scopes" data-step="1" aria-labelledby="h-scope"><h2 id="h-scope">Scopes</h2><div class="vy-body" id="vy-scopes"></div></section>
+  <section class="vy-card" data-card="shape" data-step="2" aria-labelledby="h-shape"><h2 id="h-shape">Shape</h2><div class="vy-body" id="vy-shape"></div></section>
+  <section class="vy-card" data-card="auto" data-step="2" aria-labelledby="h-auto"><h2 id="h-auto">Autonomous mode</h2><div class="vy-body" id="vy-autobox"></div></section>
+  <section class="vy-card" data-card="board" data-step="3" aria-labelledby="h-board"><h2 id="h-board">Board</h2><div class="vy-body" id="vy-board"></div></section>
+  <section class="vy-card" data-card="eq" data-step="3" aria-labelledby="h-eq"><h2 id="h-eq">Equaliser</h2><div class="vy-body" id="vy-eq"></div></section>
+  <section class="vy-card" data-card="an" data-step="4" aria-labelledby="h-an"><h2 id="h-an">Analysis</h2><div class="vy-body" id="vy-an"></div></section>
+  <section class="vy-card" data-card="fx" data-step="4" aria-labelledby="h-fx"><h2 id="h-fx">Forensics</h2><div class="vy-body" id="vy-fx"></div></section>
+  <section class="vy-card" data-card="keep" data-step="5" aria-labelledby="h-out"><h2 id="h-out">Keep</h2><div class="vy-body" id="vy-out"></div></section>
+  <section class="vy-card" data-card="machine" data-step="0" aria-labelledby="h-mach"><h2 id="h-mach">This machine</h2><div class="vy-body" id="vy-machine"></div></section>
 </main>
-<footer class="vy-foot">voaicey is part of <a href="https://github.com/cryptoAGI/voaice">cryptoAGI/voaice</a>. MIT. No dependencies, no network after the page has loaded.</footer>
+<footer class="vy-foot">voaicey is part of <a href="https://github.com/cryptoAGI/voaice">cryptoAGI/voaice</a>. MIT. No dependencies, no network after the page has loaded. <span id="vy-deskhelp">Move a card by its handle, drag its right or bottom edge to size it; with the keyboard, focus the handle and use the arrows (Shift and arrows size it, Home lets it fit what it holds).</span></footer>
 <noscript><p class="vy-msg">The studio needs JavaScript: all of it runs in this page.</p></noscript>
 <script type="module" src="voaicey.js" data-config="voaicey.config.json"></script>
 </body>

@@ -1,6 +1,6 @@
 # voaicey: the voice studio
 
-A new voice is derived from a point of departure, seen, measured and kept. One page, six small modules, no library,
+A new voice is derived from a point of departure, seen, measured and kept. One page, nine small modules, no library,
 no build step, no request once the page and a sample are loaded. No sound leaves the device.
 
 ```bash
@@ -8,19 +8,65 @@ node web/studio/server.js        # http://127.0.0.1:7878/   (this machine only)
 node test/test_studio.mjs        # the analysers, the board and autonomous mode on known sounds
 ```
 
+## How it looks
+
+Taken from the running page in headless Brave on 2026-12-29, with NEURAL's sample as the point of departure. The
+graphics processor in these is a software one (SwiftShader), which is why the frame count in picture 5 is low.
+
+| | |
+|---|---|
+| ![scopes](screenshots/1-algofi-scopes.png) algofi: departure and scopes, a voice playing | ![shape, board, equaliser](screenshots/2-algofi-shape-board-equaliser.png) algofi: shape, board, autonomous mode, equaliser |
+| ![analysis and forensics](screenshots/3-algofi-analysis-forensics.png) algofi: analysis and forensics | ![autonomous](screenshots/4-cypherpunk-autonomous-equaliser.png) cypherpunk: it chose its own voice, every candidate shown |
+| ![keep and machine](screenshots/5-cypherpunk-keep-machine.png) cypherpunk: keep, and the three sliders of This machine | ![terminal](screenshots/6-terminal-mixing-layout.png) terminal, in the mixing layout |
+| ![phone](screenshots/7-cypherpunk-phone.png) cypherpunk at 390 pixels wide | ![light](screenshots/8-algofi-light.png) algofi when the system is light |
+
 ## What is on the desk
 
 | | |
 |---|---|
 | **Point of departure** | a sample named in `voaicey.config.json`, any audio file, or the microphone (60 s are used) |
-| **Scopes** | spectrometer (line or third-octave bars, peak hold, averaging, freeze, a cursor that reads Hz, note and dB, the equaliser's curve drawn over it), oscilloscope, spectrogram, peak and RMS meters, live pitch |
+| **Scopes** | spectrometer (line or third-octave bars, peak hold, averaging, freeze, a cursor that reads Hz, note and dB, the equaliser's curve drawn over it), oscilloscope on a graticule, spectrogram, peak and RMS meters, live pitch |
 | **Shape** | eight numbers: pitch, pace, warmth, presence, depth, edge, room, nuance. Each starts from the name and a seed, slightly different for every voice, and all can be moved. `Roll again` takes another seed |
-| **Board** | one channel strip in a desk's order: trim, high-pass, gate, equaliser, de-esser, compressor, fader, limiter, each with what it took off |
-| **Equaliser** | four parametric bands (low shelf, two bells, high shelf) and ten graphic bands an octave apart |
+| **Board** | one channel strip in a desk's order: trim, high-pass, gate, equaliser, de-esser, compressor, fader, limiter; the stages that are doing something are lit, each with what it took off |
+| **Equaliser** | the curve of the whole equaliser, with a point for each parametric band that can be dragged; four parametric bands (low shelf, two bells, high shelf) and ten graphic bands an octave apart |
 | **Analysis** | A (the departure) beside B (the new voice): pitch, range, liveliness, jitter, shimmer, harmonics to noise, flatness, centroid, roll-off, tilt, formants, levels, noise floor, pace; pitch over time and the long-term spectrum drawn for both |
-| **Forensics** | the file's own facts and sha256, clipping, DC offset, mains hum, places to listen (abrupt change, digital silence, a jump between samples), B against A, B against every kept voice, and a report to download |
+| **Forensics** | both sounds drawn over time with a mark at each place to listen (click to play from there), the file's own facts and sha256, clipping, DC offset, mains hum, places to listen (abrupt change, digital silence, a jump between samples), B against A, B against every kept voice, and a report to download |
 | **Autonomous mode** | the voice's owner chooses for itself: see below |
 | **Keep** | the voice as `.wav`, and its `.voaice`: measured, with the shape, the board, where it departed from, and the autonomous run if there was one |
+
+## The desk
+
+Ten cards on twelve columns, in the order of the work: choose, shape, mix, measure, keep. The bar at the top holds the
+name, play A, play B and stop; the row under it shows what is done and leads to each card.
+
+- **Move** a card by its handle. **Size** it by its right edge (width, 3 to 12 columns) or its bottom edge (height;
+  double-click to let it fit what it holds). **Fold** it to its title.
+- With the keyboard: focus the handle; arrows move the card, Shift and arrows size it, Home lets it fit.
+- Four layouts are given: `flow`, `mixing`, `forensics`, `simple`. A desk that was changed is kept in this browser
+  and shown as yours; Reset puts every card back. What is read back from the browser is never trusted: unknown cards
+  are dropped, sizes are held to the desk, and missing cards return.
+- A card that is moved is moved in the page itself, so a keyboard and a screen reader meet the cards in the order seen.
+
+## Themes
+
+`algofi` (the page's own; light or dark with the system), `terminal`, `cypherpunk`. Spacing walks the Fibonacci
+ladder, a card is lifted by four shadows and values sit in wells. The screens of the scopes stay dark in every theme,
+and the traces take each theme's colours. The test measures every pair of text and ground (4.5 to 1 or better) and
+every trace on its screen (3 to 1 or better), in each theme. `?theme=terminal` in the address sets one.
+
+## This machine: processor, memory, graphics
+
+Three sliders say how much of the device the studio may use. None of them changes the voice that is made: the test
+makes the same voice in a worker and on the page and compares the prints.
+
+| | what it sets | what the browser tells the page |
+|---|---|---|
+| **Processor** | how many worker threads there are. A voice is made off the page's own thread, so the scopes keep moving; in autonomous mode that many candidates are made side by side | the number of threads |
+| **Memory** | how many seconds of a recording are kept: about 4 MB for each second at 48 kHz while a voice is made. The browser does not hold a page to a figure; this is the studio holding itself | roughly how many GB, in some browsers only |
+| **Graphics** | off, light, full, most: the frame rate of the scopes (15 to 60), the detail of the spectrum (FFT 2,048 to 16,384), glowing traces, and whether the spectrogram is drawn by the graphics processor (WebGL2: each frame is one column of a texture, bent to a log scale and coloured in the shader) | whether there is WebGL2, and the renderer's name |
+
+If no worker can be started, or one fails, the page does the work itself and says so. If there is no WebGL2, the
+spectrogram is drawn by the processor and the card says so. What the browser says about the machine stays in the page.
 
 ## Whose voice
 
@@ -61,7 +107,8 @@ model)`, `render()`, `report()`, `voaiceDoc()` and `state`. `voaice-auto.js` run
 
 ## The files
 
-`index.html` `voaicey.css` `voaicey.js` the page · `voaice-measure.js` voaice/1 metrics and vprint ·
+`index.html` `voaicey.css` `voaicey.js` the page · `voaicey-theme.js` the theme, set before the page paints ·
+`voaicey-layout.js` the desk · `voaicey-worker.js` a thread's work · `voaice-measure.js` voaice/1 metrics and vprint ·
 `voaice-shape.js` the eight-number shape · `voaice-board.js` the strip and the equalisers ·
 `voaice-analyse.js` the analysers and the forensic hints · `voaice-auto.js` autonomous mode ·
 `voaicey.config.json` the kept voices' points, and any samples to depart from.

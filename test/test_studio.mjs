@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// voaicey: the analysers, the board and autonomous mode on known sounds.   node test/test_studio.mjs
+// voaicey: the analysers, the board, autonomous mode, the threads' work and the desk's layout, on known sounds.   node test/test_studio.mjs
 import { readFileSync } from 'node:fs';
 const P = new URL('../web/studio/', import.meta.url).pathname; let bad = 0, n = 0; const ok = (what, yes, more = '') => { n++; if (!yes) bad++; console.log((yes ? 'ok   ' : 'BAD  ') + what + (yes || !more ? '' : '  ' + more)); }, J = JSON.stringify;
 const V = await import(P + 'voaice-measure.js'), Sh = await import(P + 'voaice-shape.js'), Bd = await import(P + 'voaice-board.js'), An = await import(P + 'voaice-analyse.js'), Au = await import(P + 'voaice-auto.js'), cfg = JSON.parse(readFileSync(P + 'voaicey.config.json', 'utf8'));
@@ -47,5 +47,16 @@ const rms = (x) => Math.sqrt(x.reduce((s, v) => s + v * v, 0) / x.length), db = 
   let asked = 0; const away = await Au.run({ ...base, model: { endpoint: 'https://example.com', model: 'x', who: 'Fay', fetcher: async () => { asked++; return { ok: true, json: async () => ({}) }; } } });
   ok('a model anywhere else is never asked, and measurement chooses', asked === 0 && away.winner === a.winner && /only at an address on this machine/.test(away.why), away.why);
   const wild = await Au.run({ ...base, model: { endpoint: 'http://localhost:1', model: 'x', who: 'Fay', fetcher: async () => ({ ok: true, json: async () => ({ message: { content: J({ choice: 99 }) } }) }) } }); ok('a model that names a candidate that is not there does not choose', wild.winner === a.winner && /not in the table/.test(wild.why)); }
+
+/* threads and the desk */
+{ const { JOBS } = await import(P + 'voaicey-worker.js'), L = await import(P + 'voaicey-layout.js'), cast = cfg.cast, slow = async (c) => { await new Promise((r) => setTimeout(r, (c.id * 7) % 5)); return { f0: 97 * c.shape.pitch, centroid: 2600 * (1 + c.shape.presence / 40), live: 0.25 + c.shape.nuance / 10, hnr: 14 - c.shape.room * 40 }; };
+  const base = { brief: 'distinct', n: 12, seed: 'fay:1', departures: ['neural', 'jaimla'], rng: Sh.rng, cast, distance: An.distance }; let live = 0, most = 0; const counted = async (c) => { live++; most = Math.max(most, live); const r = await slow(c); live--; return r; };
+  const one = await Au.run({ ...base, make: slow, threads: 1 }), four = await Au.run({ ...base, make: counted, threads: 4 });
+  ok('with four threads four candidates are made at once, and the choice is the one a single thread makes', most === 4 && J(one.candidates) === J(four.candidates) && one.winner === four.winner, J({ most, a: one.winner, b: four.winner }));
+  const x = voice(140, 3, 0.05), shape = Sh.ownShape('fay', '1', 140, cast.map((c) => c.f0)), a = await JOBS.candidate({ x, sr, shape, seed: 'fay:1' }), b = await JOBS.render({ x, sr, shape, seed: 'fay:1', board: Bd.FLAT() }), b2 = await JOBS.render({ x, sr, shape, seed: 'fay:1', board: Bd.FLAT() }), src = await JOBS.source({ x, sr });
+  ok('a thread\'s work: the departure is measured, a candidate is measured, a voice is made, analysed and measured', src.an.pitch.median_hz > 130 && src.house.f0.median > 130 && a.f0 > 100 && a.hnr > 0 && b.sound.length > sr && b.an.pitch.median_hz > 100 && /^[0-9a-f]{64}$/.test(b.house.vprint.hash), J({ a, f: b.an.pitch.median_hz }));
+  ok('made twice, the voice is the same to the last sample: no thread or clock is in it', b.house.vprint.hash === b2.house.vprint.hash && b.sound.every((v, i) => v === b2.sound[i]));
+  const ids = ['a', 'b', 'c'], kept = L.sane([{ id: 'b', w: 99, h: -5, shut: 'yes' }, { id: 'zzz', w: 4 }, null, 'x', { id: 'b', w: 3 }, { id: 'a', w: '7', h: 300.4, shut: true }, { id: '__proto__', w: 1 }], ids);
+  ok('a layout read back from the browser is never trusted: unknown cards go, sizes are held to the desk, missing cards return', J(kept) === J([{ id: 'b', w: 12, h: 0, shut: false }, { id: 'a', w: 7, h: 300, shut: true }, { id: 'c', w: 6, h: 0, shut: false }]) && L.sane('junk', ids) === null && L.sane([{ id: 'a', w: NaN, h: 1e9 }], ids)[0].w === 6 && L.sane([{ id: 'a', w: 5, h: 1e9 }], ids)[0].h === L.HIGH, J(kept)); }
 
 console.log(bad ? bad + ' to look at' : n + ' of ' + n + ' ok'); process.exit(bad ? 1 : 0);
