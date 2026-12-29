@@ -1,0 +1,141 @@
+{
+ "format": "voaice/1",
+ "id": "codephreak",
+ "label": "PROFESSOR CODEPHREAK",
+ "engine": "layered",
+ "model": "codephreak",
+ "sampleRate": 22050,
+ "measured": {
+  "seconds": 17.004,
+  "f0": {
+   "median": 121.82,
+   "p10": 101.15,
+   "p90": 136.96,
+   "rawMin": 82.89,
+   "rawMax": 386.84,
+   "frames": 447,
+   "octaveErrorFrames": 11,
+   "octaveErrorPct": 2.5,
+   "method": "autocorrelation, 40 ms frames at 20 ms hop, voiced only, r>=0.45",
+   "note": "median with p10-p90; raw min/max are kept but are dominated by octave errors and should not be quoted as the voice's range"
+  },
+  "metrics": {
+   "rms": 0.11535587042340693,
+   "dominantFrequency": 129.0731707317073,
+   "spectralCentroid": 2501.3517091690383,
+   "spectralRolloff": 5765.268292682927,
+   "zeroCrossingRate": 0.12942896133814102,
+   "spectralBandwidth": 2709.0557604470014,
+   "spectralFlux": 0.0,
+   "harmonicNoiseRatio": 35.41751749690772
+  }
+ },
+ "vprint": {
+  "hash": "6ff4e5b2417a0fdc7e7da53eb4a5c5c68a499f111a9c6b201434e9f7aa5c48ef",
+  "hash512": "d264cf7b3b260e29f756c539a5f1768bcd273107559017e48d6c74338efb5d90201b420acd6733c1090bc13b5778c6bb0b3a57c93cf82f443b898d2ca4d5859f",
+  "short": "6ff4e5b2417a0fdc",
+  "uint256": "50639422182227929013367617427959715382147894856879763586864462852552306477295",
+  "version": "dvscope/1",
+  "precision18": {
+   "rms": {
+    "wei": "115355870423406928",
+    "decimal": "0.115355870423406928"
+   },
+   "dominantFrequency": {
+    "wei": "129073170731707301888",
+    "decimal": "129.073170731707301888"
+   },
+   "spectralCentroid": {
+    "wei": "2501351709169038131200",
+    "decimal": "2501.351709169038131200"
+   },
+   "spectralRolloff": {
+    "wei": "5765268292682926522368",
+    "decimal": "5765.268292682926522368"
+   },
+   "zeroCrossingRate": {
+    "wei": "129428961338141024",
+    "decimal": "0.129428961338141024"
+   },
+   "spectralBandwidth": {
+    "wei": "2709055760447001591808",
+    "decimal": "2709.055760447001591808"
+   },
+   "spectralFlux": {
+    "wei": "0",
+    "decimal": "0.000000000000000000"
+   },
+   "harmonicNoiseRatio": {
+    "wei": "35417517496907718656",
+    "decimal": "35.417517496907718656"
+   }
+  },
+  "canonical": "{\"v\":\"dvscope/1\",\"precision\":18,\"metrics\":{\"rms\":{\"wei\":\"115355870423406928\",\"decimal\":\"0.115355870423406928\"},\"dominantFrequency\":{\"wei\":\"129073170731707301888\",\"decimal\":\"129.073170731707301888\"},\"spectralCentroid\":{\"wei\":\"2501351709169038131200\",\"decimal\":\"2501.351709169038131200\"},\"spectralRolloff\":{\"wei\":\"5765268292682926522368\",\"decimal\":\"5765.268292682926522368\"},\"zeroCrossingRate\":{\"wei\":\"129428961338141024\",\"decimal\":\"0.129428961338141024\"},\"spectralBandwidth\":{\"wei\":\"2709055760447001591808\",\"decimal\":\"2709.055760447001591808\"},\"spectralFlux\":{\"wei\":\"0\",\"decimal\":\"0.000000000000000000\"},\"harmonicNoiseRatio\":{\"wei\":\"35417517496907718656\",\"decimal\":\"35.417517496907718656\"}}}",
+  "params": {
+   "fft": 2048,
+   "hop": 512,
+   "window": "hann",
+   "sampleRate": 22050,
+   "framesAveraged": true,
+   "silenceFloorRms": 0.01
+  }
+ },
+ "provenance": {
+  "text": "I am Professor Codephreak. Platform architect. I build the substrate, and I hand you the keys. Verification beats permission. Take it, own it, use it, share it. Start with Terminal: terminal recursion, a loop that learns to move.",
+  "source": "/home/mindx/voaice-work/codephreak/shape/alan-brisk__p1.26_o0.1_x0_r0.05.wav",
+  "measuredAt": "2026-11-30",
+  "tool": "voaice.py voaice/1"
+ },
+ "synthesis": null,
+ "recipe": {
+  "built_by": "tools/build_voice.py → tools/shape_voice.py",
+  "shape_recipe": "codephreak",
+  "variant": "alan-brisk__p1.26_o0.1_x0_r0.05",
+  "body": "alan-brisk",
+  "departure": "NEURAL (en_GB-alan-medium) — the operator's example of an excellent voice and the template to improve on",
+  "shaping": {
+   "pitch": 1.26,
+   "octave_gain": 0.1,
+   "exciter": 0.0,
+   "room_wet": 0.05
+  },
+  "eq": [
+   {
+    "f": 180,
+    "q": 1.0,
+    "gain_db": 1.5
+   },
+   {
+    "f": 2800,
+    "q": 1.1,
+    "gain_db": 2.0
+   }
+  ],
+  "compress": {
+   "threshold_db": -20.0,
+   "ratio": 2.2,
+   "attack_ms": 10.0,
+   "release_ms": 140.0
+  },
+  "fitness": 0.9455,
+  "parts": {
+   "f0": 1.0,
+   "uniqueness": 0.782,
+   "hnr": 1.0,
+   "live": 1.0,
+   "centroid": 1.0
+  },
+  "nearest_cast_voice": "savante",
+  "uniqueness": 1.564,
+  "mintable": false,
+  "character": "authoritative, fun, cryptoAGI — the authority on platform architecture, software engineering, machine learning and blockchain; in-house, unique, departing from NEURAL",
+  "lessons": {
+   "NEURAL": "the template: keep its clarity (HNR 32.9) and presence (centroid 2618 Hz); improve its flat delivery (liveliness 0.23)",
+   "LEADER": "authority by shaping one voice — pitch and pace — not by replacing it",
+   "OVERLORD": "an octave layer, low-passed, for presence; kept light (OVERLORD's heavy layer reads liveliness 1.07 — octave errors); an exciter for edge; a diffuse room, never an echo",
+   "SAVANTE": "chosen by fitness and distinct from the cast — uniqueness is scored against every measured .voaice",
+   "JAIMLA": "the cast's high voice (182 Hz) — codephreak stays below SAVANTE (150 Hz) and above the male cluster (83–107 Hz)"
+  }
+ },
+ "_why": "PROFESSOR CODEPHREAK — in-house, unique, departing from NEURAL. NEURAL's brisk render (en_GB-alan-medium) shaped by tools/shape_voice.py: pitch x1.26 (resample+WSOLA), a light octave layer (0.1, low-passed 900 Hz), a diffuse room (0.05), EQ and compression; chosen by fitness 0.9455 of 48 variants. Lessac-derived base: mindX's own expression, not mintable."
+}

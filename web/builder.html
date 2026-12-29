@@ -1,0 +1,224 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later OR Apache-2.0 · Copyright (c) 2026 Professor Codephreak · PYTHAI -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>voaice builder</title>
+<style>
+:root{--bg0:#000;--bg1:#080a16;--txt:#fff;--muted:rgba(255,255,255,.78);--quiet:rgba(255,255,255,.45);--line:rgba(255,255,255,.1);
+  --cy:34,211,238;--vi:157,78,221;--am:255,176,84;--rd:248,81,73;--gr:63,185,80;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(120% 70% at 50% 0%,var(--bg1) 0%,var(--bg0) 60%);color:var(--txt);font-family:var(--sans);line-height:1.6}
+.wrap{max-width:1040px;margin:0 auto;padding:34px 18px 110px}
+h1{font-size:clamp(25px,5vw,38px);margin:0 0 4px;letter-spacing:-.015em}
+.lede{color:var(--quiet);font-size:14px;margin:0 0 20px;max-width:80ch}
+h2{margin:26px 0 8px;font-size:11.5px;font-family:var(--mono);letter-spacing:.2em;text-transform:uppercase;color:rgb(var(--am))}
+p{margin:0 0 12px;color:var(--muted);font-size:14.5px}
+a{color:rgb(var(--cy))}
+code{font-family:var(--mono);font-size:.9em;color:rgb(var(--am));background:rgba(255,255,255,.05);padding:1px 5px;border-radius:4px}
+.tabs{display:flex;gap:6px;margin:0 0 18px;border-bottom:1px solid var(--line)}
+.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--quiet);padding:10px 14px}
+.tabs button.on{color:rgb(var(--cy));border-bottom-color:rgb(var(--cy))}
+button{font:inherit;font-size:12.5px;font-family:var(--mono);letter-spacing:.08em;padding:8px 16px;border-radius:9px;
+  background:rgba(var(--cy),.14);color:rgb(var(--cy));border:1px solid rgba(var(--cy),.45);cursor:pointer}
+button:hover{background:rgba(var(--cy),.24)}
+button.am{background:rgba(var(--am),.14);color:rgb(var(--am));border-color:rgba(var(--am),.45)}
+button.sm{padding:4px 10px;font-size:11.5px}
+.panel{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:0 0 14px}
+label{display:block;font-size:12px;font-family:var(--mono);color:var(--quiet);letter-spacing:.06em;margin:10px 0 4px}
+input,textarea,select{width:100%;background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:8px;color:var(--txt);font:14px var(--sans);padding:8px 10px}
+textarea{min-height:84px;resize:vertical}
+input[type=range]{padding:0}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font:600 11px var(--mono);color:var(--quiet);letter-spacing:.08em;text-transform:uppercase}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.bars{display:flex;gap:3px;align-items:flex-end;height:26px}
+.bars i{display:block;width:10px;background:rgba(var(--cy),.75);border-radius:2px 2px 0 0}
+.badge{font:600 10.5px var(--mono);padding:2px 7px;border-radius:10px;letter-spacing:.06em}
+.badge.open{background:rgba(var(--gr),.18);color:rgb(var(--gr))}.badge.inhouse{background:rgba(var(--vi),.2);color:#c9a7f5}
+.win{color:rgb(var(--am));font-weight:700}
+.drop{border:2px dashed rgba(var(--cy),.35);border-radius:12px;padding:26px;text-align:center;color:var(--quiet);margin:0 0 14px}
+.drop.over{background:rgba(var(--cy),.08)}
+pre{background:rgba(0,0,0,.5);border:1px solid var(--line);border-radius:8px;padding:10px;font:12px/1.5 var(--mono);overflow:auto;max-height:340px;color:var(--muted)}
+.err{color:#ff7b72;font-size:13px;font-family:var(--mono)}
+.ok{color:rgb(var(--gr));font-size:13px;font-family:var(--mono)}
+.legend{font-size:12px;color:var(--quiet);margin:6px 0 0}
+</style>
+<div class="wrap">
+  <h1>voaice builder</h1>
+  <p class="lede">Make a voice the measured way: write what “good” means first, render every candidate, let the numbers propose and your ears decide. The heavy lifting runs in <code>tools/build_voice.py</code>; this page writes the recipe and helps you choose. Nothing leaves your browser.</p>
+  <div class="tabs"><button class="on" data-tab="recipe">1 · write a recipe</button><button data-tab="listen">2 · listen and choose</button></div>
+
+  <section id="tab-recipe">
+    <div class="panel">
+      <div class="row"><div><label>id</label><input id="r-id" value="codephreak"></div><div><label>label</label><input id="r-label" value="PROFESSOR CODEPHREAK"></div></div>
+      <label>character — who this voice is</label><input id="r-char" value="authoritative, fun, cryptoAGI — technical depth and zero fluff">
+      <label>the words every candidate speaks</label><textarea id="r-text">I am Professor Codephreak. Platform architect. I build the substrate, and I hand you the keys. Verification beats permission. Take it, own it, use it, share it. Start with Terminal: terminal recursion, a loop that learns to move.</textarea>
+      <p class="legend" id="r-wc"></p>
+    </div>
+    <div class="panel">
+      <h2 style="margin-top:0">bases</h2>
+      <p>One row per piper model. <b>open</b> bases can become voice cards; <b>inhouse</b> (lessac-derived) stay mindX's own expression.</p>
+      <table><thead><tr><th>id</th><th>model</th><th>lineage</th><th>licence</th><th></th></tr></thead><tbody id="r-bases"></tbody></table>
+      <button class="sm" id="add-base" type="button">+ base</button>
+    </div>
+    <div class="panel">
+      <h2 style="margin-top:0">deliveries</h2>
+      <table><thead><tr><th>id</th><th>pace (length_scale)</th><th>noise</th><th>noise_w</th><th>sentence gap (s)</th><th></th></tr></thead><tbody id="r-deliv"></tbody></table>
+      <button class="sm" id="add-deliv" type="button">+ delivery</button>
+    </div>
+    <div class="panel">
+      <h2 style="margin-top:0">finish</h2>
+      <div class="row">
+        <div><label>low weight · 120 Hz (dB)</label><input id="f-low" type="number" step="0.5" value="2.5"></div>
+        <div><label>presence · 3 kHz (dB)</label><input id="f-pres" type="number" step="0.5" value="2"></div>
+        <div><label>compress ratio</label><input id="f-ratio" type="number" step="0.1" value="2.5"></div>
+        <div><label>compress threshold (dB)</label><input id="f-thr" type="number" step="1" value="-18"></div>
+        <div><label>level (dBFS, voiced RMS)</label><input id="f-lvl" type="number" step="1" value="-18"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2 style="margin-top:0">fitness — fix it before you listen</h2>
+      <table><thead><tr><th>term</th><th>low</th><th>high</th><th>falloff / full</th><th>weight</th><th>why</th></tr></thead><tbody id="r-fit"></tbody></table>
+      <p class="legend" id="r-wsum"></p>
+    </div>
+    <div class="panel">
+      <div class="row" style="align-items:end"><div><label>models folder</label><input id="c-models" value="/home/mindx/voaice-work/codephreak/models"></div><div><label>output folder</label><input id="c-out" value="/home/mindx/voaice-work/codephreak/build"></div></div>
+      <p style="margin-top:12px"><button class="am" id="dl-recipe" type="button">download recipe</button> <button id="cp-cmd" type="button">copy command</button> <span id="r-status"></span></p>
+      <pre id="r-cmd"></pre>
+      <pre id="r-json"></pre>
+    </div>
+  </section>
+
+  <section id="tab-listen" hidden>
+    <div class="drop" id="drop">Drop <code>scores.json</code> and the candidate <code>.wav</code> files here — or <label style="display:inline;color:rgb(var(--cy));cursor:pointer">choose files<input id="files" type="file" multiple accept=".json,.wav,audio/wav" hidden></label></div>
+    <div class="panel" id="results" hidden>
+      <p id="res-head"></p>
+      <table><thead><tr><th></th><th>candidate</th><th>lineage</th><th class="num">fitness</th><th>terms</th><th class="num">f0</th><th class="num">live</th><th class="num">hnr</th><th class="num">wps</th><th></th></tr></thead><tbody id="res-rows"></tbody></table>
+      <p class="legend">bars, left to right: the recipe's fitness terms, each 0–1. ★ = the measured winner of its lineage. Your choice can overrule the number; the export records that it did.</p>
+    </div>
+    <div class="panel" id="chosen" hidden><h2 style="margin-top:0">your choice</h2><pre id="chosen-json"></pre><button class="am" id="dl-choice" type="button">download choice</button></div>
+  </section>
+</div>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+    document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+    $("tab-recipe").hidden = b.dataset.tab !== "recipe"; $("tab-listen").hidden = b.dataset.tab !== "listen";
+  });
+
+  // ── recipe editor ──
+  const BASES = [["bryce", "en_US-bryce-medium", "open", "public domain"], ["john", "en_US-john-medium", "open", "public domain"],
+    ["norman", "en_US-norman-medium", "open", "public domain"], ["alan", "en_GB-alan-medium", "inhouse", "lessac-derived: not mintable"],
+    ["northern", "en_GB-northern_english_male-medium", "inhouse", "lessac-derived: not mintable"]];
+  const DELIV = [["steady", 1.0, 0.62, 0.75, 0.35], ["brisk", 0.92, 0.66, 0.85, 0.28]];
+  const FIT = [["f0", 100, 125, 15, 0.30, "authoritative register"], ["hnr", "", "", 25, 0.25, "clarity (ramp: full at)"],
+    ["liveliness", 0.25, 0.45, 0.15, 0.20, "fun: the pitch moves"], ["wps", 2.7, 3.2, 0.6, 0.15, "brisk and certain"],
+    ["centroid", 1800, 2800, 600, 0.10, "presence without harshness"]];
+  const cell = (v, cls) => `<td><input class="${cls}" value="${esc(v)}"></td>`;
+  const del = '<td><button class="sm" type="button" data-del>×</button></td>';
+  function rowBase(b) { return `<tr>${cell(b[0], "b-id")}${cell(b[1], "b-model")}<td><select class="b-lin"><option${b[2] === "open" ? " selected" : ""}>open</option><option${b[2] === "inhouse" ? " selected" : ""}>inhouse</option></select></td>${cell(b[3], "b-lic")}${del}</tr>`; }
+  function rowDeliv(d) { return `<tr>${cell(d[0], "d-id")}${cell(d[1], "d-ls")}${cell(d[2], "d-ns")}${cell(d[3], "d-nw")}${cell(d[4], "d-ss")}${del}</tr>`; }
+  $("r-bases").innerHTML = BASES.map(rowBase).join(""); $("r-deliv").innerHTML = DELIV.map(rowDeliv).join("");
+  $("r-fit").innerHTML = FIT.map(f => `<tr><td class="num">${f[0]}</td>${cell(f[1], "t-lo")}${cell(f[2], "t-hi")}${cell(f[3], "t-fo")}${cell(f[4], "t-w")}${cell(f[5], "t-why")}</tr>`).join("");
+  $("add-base").onclick = () => { $("r-bases").insertAdjacentHTML("beforeend", rowBase(["", "", "open", ""])); render(); };
+  $("add-deliv").onclick = () => { $("r-deliv").insertAdjacentHTML("beforeend", rowDeliv(["", 1.0, 0.6, 0.7, 0.3])); render(); };
+  document.addEventListener("click", e => { if (e.target.matches("[data-del]")) { e.target.closest("tr").remove(); render(); } });
+  document.addEventListener("input", e => { if (e.target.closest("#tab-recipe")) render(); });
+  const num = v => Number(String(v).trim());
+  function recipe() {
+    const errs = [];
+    const bases = {}; $("r-bases").querySelectorAll("tr").forEach(tr => {
+      const id = tr.querySelector(".b-id").value.trim(), model = tr.querySelector(".b-model").value.trim();
+      if (!id || !model) { errs.push("every base needs an id and a model"); return; }
+      bases[id] = { model, lineage: tr.querySelector(".b-lin").value, licence: tr.querySelector(".b-lic").value.trim() };
+    });
+    const deliveries = {}; $("r-deliv").querySelectorAll("tr").forEach(tr => {
+      const id = tr.querySelector(".d-id").value.trim(); if (!id) { errs.push("every delivery needs an id"); return; }
+      deliveries[id] = { length_scale: num(tr.querySelector(".d-ls").value), noise_scale: num(tr.querySelector(".d-ns").value),
+                         noise_w: num(tr.querySelector(".d-nw").value), sentence_silence: num(tr.querySelector(".d-ss").value) };
+    });
+    const fitness = {}; let wsum = 0;
+    $("r-fit").querySelectorAll("tr").forEach(tr => {
+      const name = tr.querySelector("td").textContent, lo = tr.querySelector(".t-lo").value.trim(), hi = tr.querySelector(".t-hi").value.trim();
+      const fo = num(tr.querySelector(".t-fo").value), w = num(tr.querySelector(".t-w").value), why = tr.querySelector(".t-why").value.trim();
+      wsum += w; if (!w) return;
+      fitness[name] = lo !== "" && hi !== "" ? { lo: num(lo), hi: num(hi), falloff: fo, weight: w, why } : { full: fo, weight: w, why };
+    });
+    if (Math.abs(wsum - 1) > 1e-6) errs.push(`fitness weights sum to ${wsum.toFixed(3)} — they must sum to 1`);
+    if (!Object.keys(bases).length) errs.push("add at least one base");
+    const R = { format: "voaice-recipe/1", id: $("r-id").value.trim(), label: $("r-label").value.trim(), character: $("r-char").value.trim(),
+      primary_lineage: "open", text: $("r-text").value.trim(), sample_rate: 22050, bases, deliveries,
+      finish: { eq: [{ f: 120, q: 1.0, gain_db: num($("f-low").value) }, { f: 3000, q: 1.2, gain_db: num($("f-pres").value) }],
+                compress: { threshold_db: num($("f-thr").value), ratio: num($("f-ratio").value), attack_ms: 8.0, release_ms: 120.0 },
+                level: { target_dbfs: num($("f-lvl").value), peak_dbfs: -1.5 } },
+      fitness };
+    return { R, errs, wsum };
+  }
+  function render() {
+    const { R, errs, wsum } = recipe();
+    const n = Object.keys(R.bases).length * Object.keys(R.deliveries).length;
+    $("r-wc").textContent = `${R.text.split(/\s+/).filter(Boolean).length} words · ${n} candidates (${Object.keys(R.bases).length} bases × ${Object.keys(R.deliveries).length} deliveries)`;
+    $("r-wsum").textContent = `weights sum to ${wsum.toFixed(2)}`; $("r-wsum").className = Math.abs(wsum - 1) < 1e-6 ? "legend ok" : "legend err";
+    $("r-status").innerHTML = errs.length ? `<span class="err">${esc(errs[0])}</span>` : '<span class="ok">recipe is valid</span>';
+    $("r-json").textContent = JSON.stringify(R, null, 1);
+    $("r-cmd").textContent = `python tools/build_voice.py voices/recipes/${R.id || "voice"}.recipe.json \\\n  --models ${$("c-models").value} --out ${$("c-out").value} \\\n  --piper /home/mindx/mindX/.mindx_env/bin/piper --python /home/mindx/voaice-work/.venv/bin/python`;
+  }
+  function download(name, obj) {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1) + "\n"], { type: "application/json" }));
+    a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }
+  $("dl-recipe").onclick = () => { const { R, errs } = recipe(); if (errs.length) { render(); return; } download(`${R.id}.recipe.json`, R); };
+  $("cp-cmd").onclick = () => navigator.clipboard && navigator.clipboard.writeText($("r-cmd").textContent);
+  render();
+
+  // ── listen and choose ──
+  let SCORES = null; const AUDIO = {}; let playing = null;
+  async function take(files) {
+    for (const f of files) {
+      if (f.name.endsWith(".json")) { try { const d = JSON.parse(await f.text()); if (d.scores) SCORES = d; } catch (e) {} }
+      else if (f.name.endsWith(".wav")) AUDIO[f.name.replace(/\.wav$/, "")] = URL.createObjectURL(f);
+    }
+    show();
+  }
+  function show() {
+    if (!SCORES) { $("drop").textContent = "Waiting for scores.json…"; return; }
+    $("results").hidden = false;
+    const terms = Object.keys(SCORES.recipe.fitness), winners = Object.values(SCORES.winners || {});
+    $("res-head").innerHTML = `<b>${esc(SCORES.recipe.label)}</b> — ${SCORES.scores.length} candidates, built ${esc(SCORES.built)}. ${Object.keys(AUDIO).length} recordings loaded.`;
+    $("res-rows").innerHTML = SCORES.scores.map(r => {
+      const win = winners.includes(r.candidate);
+      return `<tr><td>${AUDIO[r.candidate] ? `<button class="sm" type="button" data-play="${esc(r.candidate)}">▶</button>` : ""}</td>
+        <td class="${win ? "win" : ""}">${win ? "★ " : ""}${esc(r.candidate)}</td><td><span class="badge ${esc(r.lineage)}">${esc(r.lineage)}</span></td>
+        <td class="num">${r.fitness.toFixed(3)}</td>
+        <td><div class="bars" title="${esc(terms.map(t => t + " " + r.parts[t]).join(" · "))}">${terms.map(t => `<i style="height:${Math.max(2, r.parts[t] * 26)}px"></i>`).join("")}</div></td>
+        <td class="num">${r.values.f0.toFixed(0)}</td><td class="num">${r.values.liveliness.toFixed(2)}</td><td class="num">${r.values.hnr.toFixed(1)}</td><td class="num">${r.values.wps.toFixed(2)}</td>
+        <td><button class="sm am" type="button" data-choose="${esc(r.candidate)}">choose</button></td></tr>`;
+    }).join("");
+  }
+  document.addEventListener("click", e => {
+    const p = e.target.closest("[data-play]"), c = e.target.closest("[data-choose]");
+    if (p) { if (playing) playing.pause(); playing = new Audio(AUDIO[p.dataset.play]); playing.play(); }
+    if (c && SCORES) {
+      const r = SCORES.scores.find(x => x.candidate === c.dataset.choose), winners = Object.values(SCORES.winners || {});
+      const choice = { voice: SCORES.recipe.id, chose: r.candidate, model: r.model, lineage: r.lineage, licence: r.licence,
+        delivery: { length_scale: r.length_scale, noise_scale: r.noise_scale, noise_w: r.noise_w, sentence_silence: r.sentence_silence },
+        fitness: r.fitness, parts: r.parts, overruled_measurement: !winners.includes(r.candidate),
+        measured_winner_of_lineage: (SCORES.scores.find(x => x.lineage === r.lineage) || {}).candidate, chosen_at: new Date().toISOString() };
+      $("chosen").hidden = false; $("chosen-json").textContent = JSON.stringify(choice, null, 1); $("chosen").dataset.json = JSON.stringify(choice);
+    }
+  });
+  $("dl-choice").onclick = () => { const c = JSON.parse($("chosen").dataset.json || "{}"); download(`${c.voice}.choice.json`, c); };
+  const dz = $("drop");
+  ["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove("over"); }));
+  dz.addEventListener("drop", e => take([...e.dataTransfer.files]));
+  $("files").addEventListener("change", e => take([...e.target.files]));
+})();
+</script>

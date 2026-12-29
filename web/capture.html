@@ -1,7 +1,8 @@
 <!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later OR Apache-2.0 · Copyright (c) 2026 Professor Codephreak · PYTHAI -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>vCLONE — capture and measure | voaice</title>
+<title>vCLONE — capture, measure, clone | voaice</title>
 <style>
 :root{--bg0:#000;--bg1:#080a16;--txt:#fff;--muted:rgba(255,255,255,.78);--quiet:rgba(255,255,255,.42);
   --cy:34,211,238;--vi:157,78,221;--am:255,176,84;--rd:248,81,73;
@@ -43,8 +44,8 @@ canvas{width:100%;height:120px;display:block;border-radius:10px;background:rgba(
 </style>
 
 <div class="wrap">
-<h1>vCLONE — capture and measure</h1>
-<p class="lede">A microphone, eight metrics, and a voiceprint over them. Nothing leaves this page.</p>
+<h1>vCLONE — capture, measure, clone</h1>
+<p class="lede">A microphone, eight metrics, a voiceprint over them — and, only if you choose, a clone that speaks and is measured against you. Nothing leaves this page until you press CLONE.</p>
 
 <div class="bar">
   <button id="rec" type="button">● RECORD</button>
@@ -57,14 +58,28 @@ canvas{width:100%;height:120px;display:block;border-radius:10px;background:rgba(
 <div class="grid" id="grid"></div>
 <div class="print" id="print" hidden></div>
 
+<h2>Clone it — optional, and it uploads</h2>
+<p>Send the capture to a voaice cloner (audio.cpp <code>pocket_tts</code>, the family that takes a voice reference). The clone
+speaks a test line; a preset says the same line as the control; this page measures both against your capture and says
+whether the clone is <b>verified</b> — clearly closer to you than the preset.</p>
+<div class="bar">
+  <input id="cl-ep" value="https://deltaverse.pythai.net" aria-label="cloner endpoint" style="flex:1;min-width:220px;font:13px var(--mono);background:rgba(0,0,0,.45);color:#fff;border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:9px 11px">
+  <button id="clone" type="button" disabled>⇪ CLONE</button>
+</div>
+<p class="note"><label><input type="checkbox" id="cl-ok"> This is my voice, or its owner agreed — and I understand the recording goes to the server above, which keeps it to clone from.</label></p>
+<div class="print" id="cl-out" hidden></div>
+<div class="bar" id="cl-play" hidden><button id="pl-clone" type="button">▶ CLONE</button><button id="pl-ctrl" type="button">▶ PRESET</button><button id="pl-cap" type="button">▶ YOU</button></div>
+
 <h2>What this does, and what it does not</h2>
 <p><b>It measures.</b> It takes audio from your microphone, computes the eight acoustic metrics the
 DeltaVerse oscilloscope defines, encodes each as an 18-decimal fixed-point integer, and hashes the
 canonical form into a <b>vprint</b> — SHA-256, SHA-512, and the digest read as a uint256. You can
 keep the recording as a WAV and the identity as a <code>.voaice</code>.</p>
-<p><b>It does not clone.</b> There is no synthesiser here and nothing in this repository will turn a
-capture into a speaking voice. The <code>synthesis</code> field in a <code>.voaice</code> is the
-seam where one would attach, and it is null in every file shipped here.</p>
+<p><b>It clones only when you ask, and it says how well.</b> The synthesiser is not in this page: CLONE sends the
+capture to a cloner you name (the voaice service's <code>/voicey/ref</code> and <code>/voicey?ref=</code>). The clone is
+then <b>measured against you</b> — spectral-envelope distance, beside a preset as the control — and the verdict goes into
+the <code>synthesis</code> field of the <code>.voaice</code> with the hashes, the endpoint and both distances. A clone
+that is not closer to you than the preset is written down as <b>not verified</b>, never passed off as you.</p>
 <div class="warn">
 <p><b>A vprint is a fingerprint of a measurement, not of a person.</b> Change the FFT size, the
 sample rate, the window, the microphone or the length of the excerpt and every metric moves, so the
@@ -73,9 +88,10 @@ prints. It is evidence that two files came from the same measured signal. It is 
 and must not be used as one</b> — the comparison tool refuses to compare prints whose measurement
 parameters differ rather than returning a number that looks like an answer.</p>
 </div>
-<p><b>Nothing is uploaded.</b> There is no server behind this page. The audio never leaves the tab,
-the WAV is encoded in the browser, and the <code>.voaice</code> is written from what you can see on
-screen. Close the tab and it is gone.</p>
+<p><b>Nothing is uploaded unless you press CLONE.</b> Capture and measurement happen in this tab; the WAV is encoded
+here and the <code>.voaice</code> is written from what you can see. CLONE is the one exception, and it asks first. For the
+cloner to answer this page, the page must be served from an origin the cloner accepts (the realm's own hosts, or
+<code>localhost</code> — <code>python3 -m http.server</code> in this folder); <code>tools/clone.py</code> does the same from a terminal.</p>
 
 <div class="foot">
   voaice · <a href="https://deltaverse.pythai.net/voices">the voices</a> ·
@@ -242,13 +258,89 @@ screen. Close the tab and it is gone.</p>
       },
       provenance: { text: '', source: 'microphone capture, web/capture.html',
                     measuredAt: new Date().toISOString(), tool: 'capture.html voaice/1' },
-      synthesis: null,
+      synthesis: cloneSyn,
       _note: 'measured from a single live analyser frame, not averaged over a file — ' +
              'tools/voaice.py measure produces the averaged kind and the two are not comparable'
     };
     save(JSON.stringify(doc, null, 1) + '\n', 'vclone.voaice', 'application/json');
   });
 
+
+  // ── CLONE: upload (with consent) → the clone speaks → measured against the capture, beside a preset ──
+  var CL = document.getElementById('clone'), OK = document.getElementById('cl-ok'), EP = document.getElementById('cl-ep');
+  var OUT = document.getElementById('cl-out'), PLAY = document.getElementById('cl-play');
+  var TEST = 'Take it, own it, use it, share it. This is my voice, measured and cloned, and the numbers say how close it came.';
+  var clone = null, ctrl = null, cloneSyn = null, player = null;
+  function gate() { CL.disabled = !(blob && OK.checked); }
+  OK.addEventListener('change', gate);
+  new MutationObserver(gate).observe(DLW, { attributes: true });
+  function fft(re, im) {                                   // in-place radix-2
+    var n = re.length, i, j, k, m;
+    for (i = 1, j = 0; i < n; i++) { var bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit;
+      if (i < j) { var t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+    for (m = 2; m <= n; m <<= 1) { var a = -2 * Math.PI / m, wr = Math.cos(a), wi = Math.sin(a);
+      for (k = 0; k < n; k += m) { var cr = 1, ci = 0;
+        for (j = 0; j < m / 2; j++) { var ur = re[k + j], ui = im[k + j], vr = re[k + j + m / 2] * cr - im[k + j + m / 2] * ci,
+          vi = re[k + j + m / 2] * ci + im[k + j + m / 2] * cr; re[k + j] = ur + vr; im[k + j] = ui + vi;
+          re[k + j + m / 2] = ur - vr; im[k + j + m / 2] = ui - vi; var nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr; } } }
+  }
+  function envelope(x, rate) {                             // mean log band energy over voiced frames — same recipe as tools/clone.py
+    var F = 1024, H = 512, B = 40, lo = 80, hi = Math.min(8000, rate / 2), edges = [], e = new Float64Array(B), cnt = 0, i, b;
+    for (b = 0; b <= B; b++) edges.push(lo * Math.pow(hi / lo, b / B));
+    var frames = [], peak = 0;
+    for (i = 0; i + F <= x.length; i += H) { var s = 0; for (var q = 0; q < F; q++) s += x[i + q] * x[i + q]; s = Math.sqrt(s / F); frames.push([i, s]); if (s > peak) peak = s; }
+    var floor = Math.max(0.01, 0.1 * peak);
+    frames.forEach(function (fr) {
+      if (fr[1] < floor) return;
+      var re = new Float64Array(F), im = new Float64Array(F);
+      for (var q = 0; q < F; q++) re[q] = x[fr[0] + q] * (0.5 - 0.5 * Math.cos(2 * Math.PI * q / (F - 1)));
+      fft(re, im);
+      for (var bb = 0; bb < B; bb++) { var acc = 0;
+        for (var k = Math.ceil(edges[bb] * F / rate); k < edges[bb + 1] * F / rate && k <= F / 2; k++) acc += re[k] * re[k] + im[k] * im[k];
+        e[bb] += acc; }
+      cnt++;
+    });
+    var out = [], mean = 0; for (b = 0; b < B; b++) { out.push(Math.log10(e[b] / Math.max(cnt, 1) + 1e-12)); mean += out[b] / B; }
+    return out.map(function (v) { return v - mean; });
+  }
+  function dist(a, b) { var d = 0, na = 0, nb = 0; for (var i = 0; i < a.length; i++) { d += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; } return 1 - d / (Math.sqrt(na * nb) + 1e-12); }
+  async function decode(bl) { var c = new (window.AudioContext || window.webkitAudioContext)(); var buf = await c.decodeAudioData(await bl.arrayBuffer()); c.close(); return buf; }
+  async function sha256(bl) { var h = await crypto.subtle.digest('SHA-256', await bl.arrayBuffer()); return Array.from(new Uint8Array(h)).map(function (v) { return v.toString(16).padStart(2, '0'); }).join(''); }
+  CL.addEventListener('click', async function () {
+    if (!blob || !OK.checked) return;
+    var ep = EP.value.replace(/\/+$/, ''); CL.disabled = true; OUT.hidden = false; PLAY.hidden = true;
+    try {
+      OUT.textContent = 'uploading the capture to ' + ep + ' …';
+      var r = await fetch(ep + '/voicey/ref', { method: 'POST', body: blob, headers: { 'Content-Type': 'audio/wav' }, credentials: 'omit' });
+      if (!r.ok) throw new Error('upload refused: HTTP ' + r.status);
+      var ref = await r.json(), id = ref.ref || ref.id; if (!id) throw new Error('the cloner returned no ref');
+      OUT.textContent = 'the clone is speaking (cloning runs ~6× slower than realtime) …';
+      var q = 'persona=savante&text=' + encodeURIComponent(TEST);
+      var rc = await fetch(ep + '/voicey?' + q + '&ref=' + encodeURIComponent(id), { credentials: 'omit' });
+      if (!rc.ok) throw new Error('clone failed: HTTP ' + rc.status);
+      var backend = rc.headers.get('X-Voaice-Backend') || '';
+      clone = await rc.blob();
+      OUT.textContent = 'the preset is saying the same line (the control) …';
+      var rp = await fetch(ep + '/voicey?' + q, { credentials: 'omit' }); ctrl = await rp.blob();
+      var bc = await decode(blob), bk = await decode(clone), bp = await decode(ctrl);
+      var ec = envelope(bc.getChannelData(0), bc.sampleRate);
+      var dk = dist(ec, envelope(bk.getChannelData(0), bk.sampleRate)), dp = dist(ec, envelope(bp.getChannelData(0), bp.sampleRate));
+      var verified = dk <= 0.6 * dp && backend.indexOf('pocket_tts') >= 0;
+      cloneSyn = { engine: backend || 'unknown', endpoint: ep + '/voicey?ref=', ref: id, ref_sha256: await sha256(blob), ref_seconds: ref.seconds || null,
+        test_text: TEST, clone_sha256: await sha256(clone), control: { persona: 'savante', backend: rp.headers.get('X-Voaice-Backend') },
+        envelope_distance: { clone_vs_capture: +dk.toFixed(4), preset_vs_capture: +dp.toFixed(4), method: 'cosine distance of mean log band energy, 40 log-spaced bands 80 Hz–8 kHz, voiced frames (capture.html)' },
+        verified: verified, why: verified ? 'clone lands closer to the capture than the preset' : (backend.indexOf('pocket_tts') < 0 ? 'not verified: backend ' + backend : 'clone distance ' + dk.toFixed(3) + ' is not ≤ 0.6 × preset ' + dp.toFixed(3)),
+        checked_at: new Date().toISOString(), consent: 'confirmed on capture.html before upload' };
+      OUT.innerHTML = '<b>' + (verified ? 'VERIFIED' : 'NOT VERIFIED') + '</b> — clone ↔ you <b>' + dk.toFixed(3) + '</b> · preset ↔ you ' + dp.toFixed(3) +
+        '<br><b>backend</b> ' + backend + ' · <b>ref</b> ' + id + '<br>the <code>.voaice</code> download now carries this in <code>synthesis</code>';
+      PLAY.hidden = false;
+    } catch (e) { OUT.textContent = 'clone stopped: ' + (e.message || e) + ' — is this page served from an origin the cloner accepts?'; }
+    gate();
+  });
+  function play(bl) { if (player) player.pause(); if (bl) { player = new Audio(URL.createObjectURL(bl)); player.play(); } }
+  document.getElementById('pl-clone').onclick = function () { play(clone); };
+  document.getElementById('pl-ctrl').onclick = function () { play(ctrl); };
+  document.getElementById('pl-cap').onclick = function () { play(blob); };
   if (!window.DVScope) say('engine/oscilloscope.js did not load — nothing can be measured', true);
   else if (!window.isSecureContext) say('a microphone needs https or localhost; this page is neither', true);
 })();

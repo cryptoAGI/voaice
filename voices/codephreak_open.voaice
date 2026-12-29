@@ -1,0 +1,139 @@
+{
+ "format": "voaice/1",
+ "id": "codephreak_open",
+ "label": "PROFESSOR CODEPHREAK (open)",
+ "engine": "piper",
+ "model": "en_US-bryce-medium",
+ "sampleRate": 22050,
+ "measured": {
+  "seconds": 19.06,
+  "f0": {
+   "median": 131.25,
+   "p10": 113.08,
+   "p90": 164.55,
+   "rawMin": 67.02,
+   "rawMax": 250.57,
+   "frames": 428,
+   "octaveErrorFrames": 22,
+   "octaveErrorPct": 5.1,
+   "method": "autocorrelation, 40 ms frames at 20 ms hop, voiced only, r>=0.45",
+   "note": "median with p10-p90; raw min/max are kept but are dominated by octave errors and should not be quoted as the voice's range"
+  },
+  "metrics": {
+   "rms": 0.0933074479390067,
+   "dominantFrequency": 129.0731707317073,
+   "spectralCentroid": 2889.1866913053195,
+   "spectralRolloff": 6905.414634146341,
+   "zeroCrossingRate": 0.1373238592791411,
+   "spectralBandwidth": 3069.209606284451,
+   "spectralFlux": 0.0,
+   "harmonicNoiseRatio": 21.053319869373205
+  }
+ },
+ "vprint": {
+  "hash": "425a820c8c30d9e9dd6380724c796287f26286b1b9801b2c8bb5dfc5758dc65e",
+  "hash512": "9f5557836653aac9a8a9ba18869d33d6001c8040c9f95586912a6181c71a011cbd3894c032651999b99148a41457d047d31a5f2058b910ec3de214a8416043ef",
+  "short": "425a820c8c30d9e9",
+  "uint256": "30012561807633896063236539164280604730039473912384638487591127177874037917278",
+  "version": "dvscope/1",
+  "precision18": {
+   "rms": {
+    "wei": "93307447939006688",
+    "decimal": "0.093307447939006688"
+   },
+   "dominantFrequency": {
+    "wei": "129073170731707301888",
+    "decimal": "129.073170731707301888"
+   },
+   "spectralCentroid": {
+    "wei": "2889186691305319694336",
+    "decimal": "2889.186691305319694336"
+   },
+   "spectralRolloff": {
+    "wei": "6905414634146341322752",
+    "decimal": "6905.414634146341322752"
+   },
+   "zeroCrossingRate": {
+    "wei": "137323859279141088",
+    "decimal": "0.137323859279141088"
+   },
+   "spectralBandwidth": {
+    "wei": "3069209606284450988032",
+    "decimal": "3069.209606284450988032"
+   },
+   "spectralFlux": {
+    "wei": "0",
+    "decimal": "0.000000000000000000"
+   },
+   "harmonicNoiseRatio": {
+    "wei": "21053319869373206528",
+    "decimal": "21.053319869373206528"
+   }
+  },
+  "canonical": "{\"v\":\"dvscope/1\",\"precision\":18,\"metrics\":{\"rms\":{\"wei\":\"93307447939006688\",\"decimal\":\"0.093307447939006688\"},\"dominantFrequency\":{\"wei\":\"129073170731707301888\",\"decimal\":\"129.073170731707301888\"},\"spectralCentroid\":{\"wei\":\"2889186691305319694336\",\"decimal\":\"2889.186691305319694336\"},\"spectralRolloff\":{\"wei\":\"6905414634146341322752\",\"decimal\":\"6905.414634146341322752\"},\"zeroCrossingRate\":{\"wei\":\"137323859279141088\",\"decimal\":\"0.137323859279141088\"},\"spectralBandwidth\":{\"wei\":\"3069209606284450988032\",\"decimal\":\"3069.209606284450988032\"},\"spectralFlux\":{\"wei\":\"0\",\"decimal\":\"0.000000000000000000\"},\"harmonicNoiseRatio\":{\"wei\":\"21053319869373206528\",\"decimal\":\"21.053319869373206528\"}}}",
+  "params": {
+   "fft": 2048,
+   "hop": 512,
+   "window": "hann",
+   "sampleRate": 22050,
+   "framesAveraged": true,
+   "silenceFloorRms": 0.01
+  }
+ },
+ "provenance": {
+  "text": "I am Professor Codephreak. Platform architect. I build the substrate, and I hand you the keys. Verification beats permission. Take it, own it, use it, share it. Start with Terminal: terminal recursion, a loop that learns to move.",
+  "source": "/home/mindx/voaice-work/codephreak/build/bryce-steady.wav",
+  "measuredAt": "2026-11-30",
+  "tool": "voaice.py voaice/1"
+ },
+ "synthesis": null,
+ "recipe": {
+  "built_by": "tools/build_voice.py",
+  "recipe": "codephreak",
+  "candidate": "bryce-steady",
+  "model": "en_US-bryce-medium",
+  "licence": "public domain (fine-tuned from kristin, public domain)",
+  "lineage": "open",
+  "delivery": {
+   "length_scale": 1.0,
+   "noise_scale": 0.62,
+   "noise_w": 0.75,
+   "sentence_silence": 0.35
+  },
+  "finish": {
+   "eq": [
+    {
+     "f": 120,
+     "q": 1.0,
+     "gain_db": 2.5
+    },
+    {
+     "f": 3000,
+     "q": 1.2,
+     "gain_db": 2.0
+    }
+   ],
+   "compress": {
+    "threshold_db": -18.0,
+    "ratio": 2.5,
+    "attack_ms": 8.0,
+    "release_ms": 120.0
+   },
+   "level": {
+    "target_dbfs": -18.0,
+    "peak_dbfs": -1.5
+   }
+  },
+  "fitness": 0.6707,
+  "parts": {
+   "f0": 0.583,
+   "hnr": 0.842,
+   "liveliness": 1.0,
+   "wps": 0.0,
+   "centroid": 0.851
+  },
+  "mintable": true,
+  "character": "authoritative, fun, cryptoAGI — technical depth and zero fluff, confident enough to enjoy itself; the voice of Professor Codephreak songs (start with Terminal)"
+ },
+ "_why": "the open-lineage stage-1 winner (en_US-bryce-medium, public domain), unshaped: the mintable seat for a codephreak voice card"
+}
