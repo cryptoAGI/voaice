@@ -72,11 +72,39 @@ export const SLIDERS = [
   { id: 'edge', label: 'Edge', min: 0, max: 0.2, step: 0.01, unit: 'of added harmonics', help: 'A little brightness above 2,500 Hz.' },
   { id: 'room', label: 'Room', min: 0, max: 0.15, step: 0.01, unit: 'of a small room', help: 'Many small reflections. A room, never an echo.' },
   { id: 'nuance', label: 'Nuance', min: 0, max: 1, step: 0.05, unit: 'of a 2% wander', help: 'A slow, slight wander of the frequency, taken from the seed: the voice is not a flat machine line.' }];
-/** the shape a name and a seed give: slight, the same on every device, and at least 6% from the departure and 5% from every voice in castHz */
-export function ownShape(label, seed, baseHz, castHz = []) {
-  const r = rng(label + ':' + seed), half = (x) => Math.round(x * 2) / 2, cent = (x) => Math.round(x * 100) / 100, free = [];
+/* A name leans a voice. Two readings, both of the word and never of who might carry it: the words the name holds
+ * (Butch, Pixie, Velvet), and the sounds it is made of. Round back vowels read as big and low, thin front vowels as
+ * small and bright: the size-sound symbolism found across many languages. A name's gender, origin or people are not
+ * read and must not be: this is a lean, shown to the holder, who can switch it off or move any slider. */
+export const WORDS = [
+  ['heavy', 'heavy and low', { pitch: -0.16, pace: -0.03, warmth: 2, depth: 0.08 }, 'butch tank bear rock stone brick bull iron steel hammer thor titan giant boss king duke baron bruno brutus hulk gruff grim bass deep thunder boulder moose diesel spike rex ox'],
+  ['light', 'light and high', { pitch: 0.16, pace: 0.03, presence: 1.5 }, 'pixie fairy fay twinkle sparkle bubble tinker mini tiny bitsy kitty bunny birdie lark wren daisy dot pip chip squeak belle glimmer star'],
+  ['warm', 'warm and soft', { warmth: 2.5, presence: -1, pace: -0.02 }, 'honey velvet mellow hazel amber cocoa mama papa nana teddy cozy cosy sunny summer autumn olive rose'],
+  ['bright', 'bright and sharp', { presence: 2.5, warmth: -1, edge: 0.04 }, 'zap zip spark blaze flash razor blade pixel neon laser zest crisp ice frost crystal glass chrome quartz'],
+  ['calm', 'slow and calm', { pace: -0.06, nuance: -0.1, pitch: -0.03 }, 'sage monk zen calm still drift mist moss willow sloth elder'],
+  ['quick', 'quick', { pace: 0.07, nuance: 0.1, pitch: 0.03 }, 'dash jet rush blitz turbo rapid swift flick quick sonic bolt'],
+  ['rough', 'rough', { edge: 0.1, warmth: 1, pitch: -0.05 }, 'gravel grit rust rasp growl snarl crank crow raven wolf grizzly smoke ash'],
+  ['far', 'far off, in a large room', { room: 0.04, pace: -0.02 }, 'echo cave hall cathedral void cosmos space ghost phantom oracle'],
+  ['lively', 'lively', { nuance: 0.2, pitch: 0.04 }, 'jolly joy happy giggle jazz disco fizz pop jester zany'],
+  ['steady', 'steady and even', { nuance: -0.25 }, 'robot bot unit mono drone clerk judge stoic']].map(([id, as, d, w]) => ({ id, as, d, words: w.split(' ') }));
+const ZERO = () => ({ pitch: 0, pace: 0, warmth: 0, presence: 0, depth: 0, edge: 0, room: 0, nuance: 0 });
+/** what a name suggests: { reads: [{ from, as }], d: how far each slider leans }. Nothing is read from an empty name. */
+export function leaning(name) {
+  const d = ZERO(), reads = [], tokens = String(name || '').toLowerCase().split(/[^a-z]+/).filter(Boolean), add = (x) => { for (const k of Object.keys(x)) d[k] += x[k]; };
+  for (const t of tokens) for (const w of WORDS) { const hit = w.words.find((x) => t === x || (x.length >= 3 && [x + 'y', x + 'ie', x + 'ey', x + 's', x + 'er', x + 'o', x + x.slice(-1) + 'y', x + x.slice(-1) + 'ie', x + x.slice(-1) + 'er'].includes(t))); if (hit && !reads.some((r) => r.kind === w.id)) { reads.push({ from: t, as: w.as, kind: w.id }); add(w.d); } }
+  const letters = tokens.join(''), count = (set) => [...letters].filter((c) => set.includes(c)).length, front = count('iey'), back = count('oua'), hard = count('ktpxzscq'), soft = count('mlnbwrv'), tilt = front + back ? (front - back) / (front + back) : 0, bite = hard + soft ? (hard - soft) / (hard + soft) : 0;
+  if (letters.length >= 2 && (Math.abs(tilt) >= 0.2 || Math.abs(bite) >= 0.34)) { const say = [Math.abs(tilt) >= 0.2 ? (tilt > 0 ? 'thin, a little higher' : 'round, a little lower') : null, Math.abs(bite) >= 0.34 ? (bite > 0 ? 'crisp' : 'smooth') : null].filter(Boolean).join(' and ');
+    reads.push({ from: 'its sounds', as: say, kind: 'sound' }); if (Math.abs(tilt) >= 0.2) add({ pitch: 0.05 * tilt, presence: tilt }); if (Math.abs(bite) >= 0.34) add(bite > 0 ? { presence: 0.5 * bite, edge: 0.02 * bite } : { warmth: -bite }); }
+  return { reads: reads.map(({ from, as }) => ({ from, as })), d };
+}
+/** the shape a name and a seed give: leaned by the name, slight in the rest, the same on every device, and at least 6%
+ *  from the departure and 5% from every voice in castHz. lean = false leaves the name unread. */
+export function ownShape(label, seed, baseHz, castHz = [], lean = true) {
+  const r = rng(label + ':' + seed), half = (x) => Math.round(x * 2) / 2, cent = (x) => Math.round(x * 100) / 100, free = [], L = lean ? leaning(label).d : ZERO(), keep = (id, v) => { const f = SLIDERS.find((x) => x.id === id); return Math.min(f.max, Math.max(f.min, v)); };
   for (let c = 80; c <= 130; c++) { const p = c / 100, hz = baseHz * p; if (Math.abs(p - 1) >= 0.06 && castHz.every((x) => Math.abs(hz - x) / x >= 0.05)) free.push(p); }
-  return { pitch: free.length ? free[Math.floor(r() * free.length)] : 1.12, pace: cent(0.96 + r() * 0.08), warmth: half(-1.5 + r() * 3), presence: half(-1.5 + r() * 3), depth: 0, edge: 0, room: 0, nuance: Math.round((0.3 + r() * 0.2) * 20) / 20 };
+  const pick = r(), side = free.filter((p) => (p - 1) * L.pitch > 0), near = Math.abs(L.pitch) >= 0.02 ? [...(side.length ? side : free)].sort((a, b) => Math.abs(a - 1 - L.pitch) - Math.abs(b - 1 - L.pitch) || a - b).slice(0, 2) : free;   // a name that leans the pitch takes one of the two free places nearest to where it leans, on the side it leans to
+  return { pitch: near.length ? near[Math.floor(pick * near.length)] : keep('pitch', cent(1.12 + L.pitch)), pace: keep('pace', cent(0.96 + r() * 0.08 + L.pace)), warmth: keep('warmth', half(-1.5 + r() * 3 + L.warmth)), presence: keep('presence', half(-1.5 + r() * 3 + L.presence)),
+    depth: keep('depth', cent(L.depth)), edge: keep('edge', cent(L.edge)), room: keep('room', cent(L.room)), nuance: keep('nuance', Math.round((0.3 + r() * 0.2 + L.nuance) * 20) / 20) };
 }
 /** a number someone wrote, held to its slider's range and step; null when it is not a number */
 export function held(id, wish) { const f = SLIDERS.find((x) => x.id === id), w = String(wish == null ? '' : wish).trim().replace(',', '.'), n = Number(w); if (!f || w === '' || w === 'auto' || !Number.isFinite(n)) return null; return Math.round(Math.round(Math.min(f.max, Math.max(f.min, n)) / f.step) * f.step * 1000) / 1000; }

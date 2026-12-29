@@ -20,6 +20,46 @@ graphics processor in these is a software one (SwiftShader), which is why the fr
 | ![keep and machine](screenshots/5-cypherpunk-keep-machine.png) cypherpunk: keep, and the three sliders of This machine | ![terminal](screenshots/6-terminal-mixing-layout.png) terminal, in the mixing layout |
 | ![phone](screenshots/7-cypherpunk-phone.png) cypherpunk at 390 pixels wide | ![light](screenshots/8-algofi-light.png) algofi when the system is light |
 
+The five steps, walked with real clicks: NEURAL named Butch, JAIMLA named Pixie, NEURAL named Thunder.
+
+| | |
+|---|---|
+| ![step 1](screenshots/9-step1-departure.png) 1: choose the voice to start from | ![step 2](screenshots/10-step2-name.png) 2: the departure has spoken; Butch is read as heavy and low |
+| ![step 3](screenshots/11-step3-shape.png) 3: the new voice says what to do next; its print is beside the departure's | ![step 4](screenshots/12-step4-listen-cypherpunk.png) 4: cypherpunk, Pixie beside JAIMLA |
+| ![step 5](screenshots/13-step5-keep-terminal.png) 5: terminal, three files to keep | |
+
+## The way through: five steps
+
+The page opens on a panel above the desk that leads from a voice to three files. Each step is written out; the desk
+below is the same work in depth, and the cards of the step in hand are outlined.
+
+| Step | What happens |
+|---|---|
+| **1 Departure** | choose the voice to start from: one the config names, a file, or the microphone. Its voice print is drawn beside the step |
+| **2 Name** | name the new voice. The name comes before the sliders because the voice is drawn from it |
+| **3 Shape** | the eight sliders, in the step itself. Hear it, roll again, or let it choose for itself |
+| **4 Listen** | the departure and the new voice side by side: two prints, the pitch of each, how far apart they are |
+| **5 Keep** | one button saves three files: `<name>.voaice`, `<name>.voiceprint`, `<name>.voice.wav` |
+
+**A spoken guide.** A departure in the config may carry three recorded lines under `guide`: `hello`, `shape` and
+`keep`, each `{ file, sha256, text }`. Then the departure says the first line in its own voice, and the other two are
+said *through the new voice's shape and board*: the new voice itself says what to do next. The words are always on
+the page as well, and the guide can be switched off. With no lines, as in this repository, which ships no audio, the
+steps are written only.
+
+**The name leans the voice.** `leaning()` in `voaice-shape.js` reads the name as a word, two ways: what it says, from a
+short list of ten leanings (Butch, Tank, Thunder read as heavy and low; Pixie, Fay, Sparkle as light and high; Velvet as
+warm; Zap as bright; Sage as calm; Echo as far off), and the sounds it is made of (round back vowels a little lower,
+thin front vowels a little higher, hard consonants crisper, soft ones smoother). The step shows what was read as it is
+typed. This is a stereotype of the *word*, on purpose, and only of the word: nothing is read about who might carry the
+name, no gender, origin or people, and the list must stay that way. It is a starting point. One tick switches it off,
+any slider overrides it, and what was read is written into the `.voaice` (`leaned_by_the_name`, `read_from_the_name`).
+
+**The `.voiceprint`** (`voaice.voiceprint/1`) is the print alone: the `vprint`, what was measured, and under `of` the
+name and sha256 of the sound it was measured from. It is the same print the `.voaice` holds and the step draws. The
+picture beside each step is a drawing of the sound from start to end, low at the bottom: a picture of a measurement,
+not an identity.
+
 ## What is on the desk
 
 | | |
@@ -32,7 +72,7 @@ graphics processor in these is a software one (SwiftShader), which is why the fr
 | **Analysis** | A (the departure) beside B (the new voice): pitch, range, liveliness, jitter, shimmer, harmonics to noise, flatness, centroid, roll-off, tilt, formants, levels, noise floor, pace; pitch over time and the long-term spectrum drawn for both |
 | **Forensics** | both sounds drawn over time with a mark at each place to listen (click to play from there), the file's own facts and sha256, clipping, DC offset, mains hum, places to listen (abrupt change, digital silence, a jump between samples), B against A, B against every kept voice, and a report to download |
 | **Autonomous mode** | the voice's owner chooses for itself: see below |
-| **Keep** | the voice as `.wav`, and its `.voaice`: measured, with the shape, the board, where it departed from, and the autonomous run if there was one |
+| **Keep** | the voice as `.wav`, its `.voiceprint`, and its `.voaice`: measured, with the shape, the board, where it departed from, and the autonomous run if there was one |
 
 ## The desk
 
